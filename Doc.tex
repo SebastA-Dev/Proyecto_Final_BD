@@ -1,0 +1,785 @@
+\documentclass[11pt, a4paper]{article}
+
+% --- MÁRGENES ---
+\usepackage[a4paper, margin=2.5cm]{geometry}
+
+% --- CODIFICACIÓN Y FUENTES PARA PDFLATEX ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-noshorthands]{babel}
+
+% Carga Noto Sans directamente compatible con pdfLaTeX
+\usepackage[sfdefault]{noto-sans}
+\usepackage{microtype}
+
+% --- LISTAS Y ENLACES ---
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+
+\title{\textbf{Proyecto Final: Base de Datos Distribuida y Arquitectura de Microservicios}}
+\author{Sebastian Avendaño, Catalina Nieto}
+\date{Octubre 2026}
+
+\begin{document}
+
+\maketitle
+
+\subsection{Descripción del Problema}
+Una empresa comercial multisede dedicada a la distribución mayorista y minorista de mercancías opera actualmente a través de cuatro sedes comerciales regionales y un Centro de Distribución principal (CEDI). Cada una de estas instalaciones gestiona de manera autónoma sus operaciones cotidianas de compras, control de existencias, preparación de pedidos, transferencias inter-bodega y recaudos de cartera. 
+
+No obstante, la organización enfrenta serias limitaciones operativas y analíticas derivadas de un modelo de datos tradicionalmente centralizado o deficientemente integrado:
+\begin{itemize}
+    \item \textbf{Monolitos y Acoplamiento Estructural:} La mezcla de responsabilidades entre catálogos comerciales, datos maestros de terceros, movimientos físicos de almacén y despachos de transporte genera dependencias cruzadas que bloquean la evolución técnica y la autonomía de cada departamento operativo.
+    \item \textbf{Latencia y Pérdida de Autonomía Operativa:} La ausencia de particionamiento de datos obliga a que las consultas y transacciones locales de cada sede dependan del desempeño global de un único repositorio, ocasionando cuellos de botella y riesgos de indisponibilidad operativa ante contingencias de red.
+    \item \textbf{Inconsistencias en Trazabilidad y Transacciones Distribuidas:} Al realizar operaciones coordinadas entre múltiples dominios (como reservar stock en almacén, facturar un pedido y programar un despacho con un vehículo y conductor), los fallos intermedios conllevan descalces de inventario o pérdidas de auditoría por falta de un control de compensación o \textit{rollback} estructurado.
+    \item \textbf{Distorsión Histórica y Falta de Visión Consolidada:} La modificación directa de domicilios de entrega de clientes o precios de lista corrompe las auditorías de ventas pasadas. Asimismo, la alta dirección carece de un mecanismo analítico institucional de solo lectura que consolide la información de todos los fragmentos regionales sin incurrir en duplicación de registros ni sobrecargar la base operativa.
+\end{itemize}
+
+\subsection{Alcance del Proyecto}
+El proyecto comprende el diseño conceptual, la normalización matemática hasta la Tercera Forma Normal (3FN) y la implementación técnica integral en PostgreSQL de la capa de datos bajo principios de Diseño Guiado por el Dominio (\textit{Domain-Driven Design - DDD}), distribución horizontal y aislamiento por esquemas.
+
+\subsubsection*{1. Inclusiones}
+\begin{itemize}
+    \item \textbf{Arquitectura de Microservicios Simulada:} Estructuración de nueve esquemas lógicos independientes dentro de PostgreSQL (\texttt{infraestructura}, \texttt{catalogo}, \texttt{terceros}, \texttt{transporte}, \texttt{compras}, \texttt{inventarios}, \texttt{ventas}, \texttt{identidad} y \texttt{reportes}), delimitando estrictamente la pertenencia de entidades y aplicando identificadores compartidos (\texttt{REF}) para relaciones inter-servicio.
+    \item \textbf{Topología Multisede Ampliada:} Modelado y administración de cinco sedes físicas operativas: Sede Centro (Bogotá), Sede Occidente (Cali), Sede Norte (Barranquilla), Sede Antioquia (Medellín) y el Centro de Distribución Nacional (CEDI Funza), acompañadas de sus respectivos almacenes y zonificaciones de almacenamiento.
+    \item \textbf{Fragmentación Horizontal Fisiológica:} Implementación de particionamiento horizontal por sede sobre los conjuntos transaccionales de \texttt{inventarios} (existencias físicas, reservas activas y ajustes de merma) y \texttt{ventas} (pedidos y pagos), garantizando disyunción física y vistas de integración analítica mediante \texttt{UNION ALL}.
+    \item \textbf{Trazabilidad Transaccional e Inmutabilidad:} Implementación de llaves libres de colisión \texttt{UUID} (estándar UUIDv7), identificador compartido de cadena (\texttt{id\_relacion}) con bandera de reversión lógica (\texttt{rechazo}), control de \texttt{existencia\_reservada} y versionado de direcciones bajo patrón inmutable \textit{Append-Only}.
+    \item \textbf{Seguridad y Privilegios Diferenciados:} Configuración de scripts de seguridad para seis roles (\texttt{ADMINISTRADOR}, \texttt{GERENCIA}, \texttt{RESPONSABLE\_INVENTARIO}, \texttt{RESPONSABLE\_COMPRAS}, \texttt{VENDEDOR} y \texttt{AUDITOR}) con matrices de permisos por esquema y operación.
+    \item \textbf{Capa Analítica de Vistas y Consultas SQL Avanzadas:} Creación de al menos diez vistas consolidadas en el esquema \texttt{reportes} y desarrollo de las veinte consultas SQL avanzadas exigidas con soporte de CTE, funciones de ventana y operadores de conjuntos.
+    \item \textbf{Población Coherente y Pruebas Mínimas:} Carga reproducible de al menos cuatro meses de historial operativo cumpliendo con los volúmenes mínimos de catálogo, clientes, pedidos y movimientos logísticos, junto a la ejecución de diez matrices de verificación técnica.
+\end{itemize}
+
+\subsubsection*{2. Exclusiones Explícitas }
+\begin{itemize}
+    \item No incluye la programación ni el despliegue de microservicios en capas de aplicación (APIs REST en lenguajes como C\#/.NET, Java o Python).
+    \item No requiere la orquestación ni virtualización de múltiples contenedores de infraestructura mediante Docker, Kubernetes o redes virtuales.
+    \item No contempla el desarrollo de interfaces gráficas de usuario (frontend web, aplicaciones de escritorio ni clientes móviles).
+    \item No exige la implementación de procedimientos almacenados automáticos ni \textit{triggers} de base de datos para la sincronización transaccional en tiempo real, ni políticas de seguridad a nivel de fila (\textit{Row-Level Security - RLS}).
+\end{itemize}
+
+\subsection{Supuestos de Diseño e Implementación}
+Para la correcta contextualización, interpretación y ejecución del modelo propuesto, se establecen los siguientes supuestos técnicos y operativos:
+
+\begin{enumerate}
+    \item \textbf{Simulación Académica y Extensibilidad a Entorno Físico WAN:} El sistema se implementa y prueba sobre una única instancia de base de datos PostgreSQL, simulando los microservicios mediante esquemas aislados y los nodos regionales mediante tablas particionadas. No obstante, el diseño de claves primarias (\texttt{UUIDv7}), el desacoplamiento de esquemas y la ausencia de \texttt{FOREIGN KEY} físicas inter-servicio garantizan que la arquitectura pueda desacoplarse y desplegarse en cinco servidores de bases de datos físicamente distribuidos sobre una red WAN sin requerir refactorización estructural.
+    \item \textbf{Programabilidad Transaccional y Coordinación sin Triggers:} El modelo de datos expone y soporta formalmente la lógica de transacciones distribuidas (\texttt{id\_relacion}, bandera de \texttt{rechazo} y desdoblamiento entre \texttt{existencia\_fisica} y \texttt{existencia\_reservada}). Dado que el proyecto prescinde de \textit{triggers} automáticos, la coordinación de la cadena, la activación del \textit{rollback} y la liberación de existencias reservadas se asumen gobernadas por scripts SQL estructurados (o una capa lógica superior) que gestionan las inserciones y actualizaciones atómicas de forma programable.
+    \item \textbf{Centralización y Replicación Lógica de Catálogos Maestros:} Se asume que los esquemas de \texttt{infraestructura}, \texttt{catalogo}, \texttt{terceros} e \texttt{identidad} actúan conceptualmente como catálogos maestros con replicación total en los nodos regionales para posibilitar lecturas locales ultrarrápidas, requiriendo coordinación de escritura centralizada bajo privilegios restringidos.
+    \item \textbf{Consistencia de Auditoría e Inmutabilidad de Direcciones:} Se asume que ninguna actualización domiciliaria sobreescribe un registro existente en \texttt{direcciones\_cliente}. Todo cambio implica la inserción de una nueva fila (\textit{Append-Only}) con nuevo identificador inmutable \texttt{UUID}, garantizando la verdad histórica de los despachos despachados previamente.
+
+\end{enumerate}
+
+\section{Reglas de Negocio}
+A partir de los requerimientos operativos y arquitectónicos del sistema, se establecen las siguientes reglas de negocio que rigen el modelo de datos:
+
+\subsection{Estructura Organizacional, Catálogo y Terceros}
+\begin{enumerate}[label=\textbf{RN-\arabic*.}, ref=RN-\arabic*]
+    \item \textbf{Gestión Multisede:} La empresa opera con al menos cuatro sedes identificadas de manera única (incluyendo una sede de distribución) y un mínimo de cuatro almacenes o bodegas asociados a dichas sedes.
+    \item \textbf{Zonificación y Ubicaciones Físicas de Almacenamiento:} Cada almacén o bodega se divide internamente en ubicaciones físicas estandarizadas identificadas por un código de pasillo y estantería, una capacidad máxima de almacenamiento y un tipo de zona operativa predefinido (almacenamiento seco, cámara refrigerada, carga pesada o zona de cuarentena).
+    \item \textbf{Unicidad y Clasificación de Productos:} Todo producto registrado en el catálogo debe poseer un código SKU único en todo el sistema, pertenecer obligatoriamente a una categoría, tener una unidad de medida, un precio de lista mayor a cero, un origen comercial definido (nacional o importado) y un estado operativo (activo/inactivo).
+    \item \textbf{Régimen de Productos Nacionales e Importados:} Mientras que los productos de origen nacional solo requieren los datos estándar del catálogo comercial, aquellos clasificados como importados exigen el control exclusivo de información aduanera adicional: país de fabricación, código de partida arancelaria y porcentaje de arancel aplicable. Estos atributos aduaneros son exclusivos de la mercancía internacional y no aplican bajo ninguna circunstancia a los productos de fabricación nacional.
+    \item \textbf{Relación Producto-Proveedor:} Un producto puede ser suministrado por uno o varios proveedores, y un proveedor puede abastecer múltiples productos. Para cada relación se debe registrar el costo de referencia y el plazo estimado de entrega en días dentro del dominio de terceros.
+    \item \textbf{Identificación de Terceros, Transportadoras y Personal:} Todo cliente, proveedor, empresa transportadora, conductor y empleado debe contar con un documento de identificación único, datos de contacto y un estado dentro del sistema. Asimismo, cada empleado pertenece a una sede específica.
+    \item \textbf{Segmentación Comercial y Condiciones de Crédito de Clientes:} Todo cliente debe estar clasificado dentro de un segmento comercial preestablecido (minorista, mayorista, corporativo o distribuidor), el cual determina su porcentaje de descuento base sobre el precio de lista y el plazo máximo de días permitido para pago. Adicionalmente, cada cliente cuenta con un cupo de crédito asignado que regula la posibilidad de adquirir pedidos con saldo pendiente de pago.
+    \item \textbf{Múltiples Puntos de Entrega e Inmutabilidad Histórica de Direcciones:} Un mismo cliente puede registrar una o varias direcciones físicas de entrega asociadas a distintas ciudades, identificando cuál corresponde a su dirección principal de despacho. Cada dirección se identifica mediante un índice global inmutable (\texttt{UUID}); ante cualquier cambio de nomenclatura o domicilio, el registro anterior pasa a estado inactivo y se inserta una nueva fila con un nuevo \texttt{UUID} (\textit{Append-Only}), garantizando que el historial de pedidos pasados conserve intacta la dirección exacta donde se despachó la mercancía.
+    \item \textbf{Tratamiento Diferenciado de Clientes Nacionales e Internacionales:} Los clientes se clasifican según su ámbito comercial en nacionales o internacionales. Los clientes nacionales operan bajo las condiciones tributarias locales estándar; en cambio, para los clientes internacionales es obligatorio registrar información exclusiva de comercio exterior que no aplica al cliente local: país de residencia fiscal, código de identificación tributaria extranjera (\textit{Tax ID}), término de negociación internacional habitual (\textit{Incoterm}) y condición de exención de impuestos locales por exportación.
+\end{enumerate}
+
+\subsection{Compras, Abastecimiento, Inventarios y Logística}
+\begin{enumerate}[label=\textbf{RN-\arabic*.}, resume]
+    \item \textbf{Órdenes de Compra:} Toda orden de compra debe estar vinculada a un único proveedor, un almacén de destino y un empleado responsable, e incluir uno o más productos con cantidades solicitadas mayores a cero.
+    \item \textbf{Recepciones Parciales o Totales:} Una orden de compra puede recibirse en una o varias entregas (recepciones parciales o totales). Cada recepción debe asociarse a la orden original y detallar la cantidad efectivamente recibida por producto.
+    \item \textbf{Control de Existencias con Redundancia de Reserva por Almacén:} El inventario se controla por sede, almacén y producto, vinculando la ubicación física asignada dentro de la bodega. Para proteger la concurrencia en transacciones distribuidas, el stock se desglosa en \texttt{existencia\_fisica} (unidades reales en estantería) y \texttt{existencia\_reservada} (unidades bloqueadas por operaciones en curso), junto con un umbral de stock mínimo para alertas de reabastecimiento.
+    \item \textbf{Ajustes de Inventario y Control de Mermas:} Toda variación de existencias ajena a compras, ventas o transferencias derivada de conteos físicos o novedades de bodega debe registrarse como un ajuste de inventario identificado con \texttt{UUID}. Cada ajuste debe vincular el almacén, el producto afectado, el empleado que autoriza la novedad, la fecha, la cantidad ajustada (siempre mayor a cero), una observación de respaldo y el tipo de ajuste bajo una clasificación cerrada (merma por daño, pérdida o faltante, sobrante por conteo o baja por vencimiento).
+    \item \textbf{Transferencias entre Bodegas:} Los traslados de mercancía deben registrar un almacén de origen y un almacén de destino diferentes, las fechas de solicitud, despacho y recepción, así como las cantidades enviadas y recibidas por cada producto (permitiendo detectar diferencias en el traslado).
+    \item \textbf{Trazabilidad de Transporte, Vehículos y Conductores:} Todo movimiento físico de mercancía hacia o desde la organización ---ya sea el ingreso por recepción de una compra a proveedor, el traslado entre bodegas mediante una transferencia o el despacho de un pedido de venta hacia un cliente--- debe contar con trazabilidad logística obligatoria. Para ello, tanto el vehículo (identificado por placa única, tipo de vehículo, capacidad de carga y estado) como el conductor (identificado por documento, nombre, categoría de licencia y teléfono) deben estar registrados y asociados a su respectiva empresa transportadora (sea flota propia o de un tercero). Cada recepción, transferencia o despacho de venta debe vincular el vehículo, el conductor asignado, el número único de guía o manifiesto de transporte y el estado del envío.
+\end{enumerate}
+
+\subsection{Ventas, Pagos y Devoluciones}
+\begin{enumerate}[label=\textbf{RN-\arabic*.}, resume]
+    \item \textbf{Registro y Despacho de Pedidos de Venta:} Cada pedido de venta debe asociarse obligatoriamente a una sede, un almacén de despacho, un cliente, el \texttt{UUID} inmutable de la dirección de entrega registrada para dicho cliente y un empleado vendedor, detallando uno o más productos vendidos junto con el despacho logístico asignado para su transporte.
+    \item \textbf{Conservación de Valores Históricos:} Los precios unitarios en las ventas (calculados tras aplicar las condiciones del segmento del cliente) y los costos unitarios en las compras deben almacenarse directamente en las tablas de detalle en el momento de la transacción, garantizando que cambios futuros en el catálogo o en los segmentos comerciales no alteren los reportes de periodos anteriores.
+    \item \textbf{Pagos Fraccionados y Saldos:} Un pedido de venta puede cubrirse mediante uno o varios pagos parciales en distintos medios de pago identificados globalmente mediante \texttt{UUID}. El sistema debe permitir distinguir entre pagos confirmados y calcular el saldo pendiente por cobrar de cada pedido.
+    \item \textbf{Devoluciones sobre Ventas:} Toda devolución debe estar vinculada a un pedido de venta previamente existente, especificando la fecha de solicitud, el estado del trámite, el motivo de devolución, los productos devueltos, sus cantidades y la condición física en la que reingresan.
+    \item \textbf{Catálogo Cerrado de Motivos de Devolución:} No se permiten motivos de devolución abiertos o arbitrarios. Toda devolución debe clasificarse obligatoriamente bajo uno de los siguientes motivos autorizados por la empresa:
+    \begin{itemize}
+        \item \textit{Defecto de fábrica:} Falla de origen o mal funcionamiento del producto.
+        \item \textit{Producto averiado en entrega:} Daño físico ocurrido durante la manipulación o despacho.
+        \item \textit{Error en despacho:} Entrega de una referencia, talla o cantidad distinta a la solicitada en el pedido.
+        \item \textit{Producto vencido o próximo a vencer:} Incumplimiento en la vida útil mínima de la mercancía.
+        \item \textit{Desistimiento o cambio del cliente:} Devolución voluntaria dentro del plazo comercial permitido.
+        \item \textit{Incumplimiento en tiempo de entrega:} Retraso superior al acordado con el cliente.
+    \end{itemize}
+    \item \textbf{Validación de Dominios y Cantidades:} Ninguna transacción operativa (inventario, ajuste, compra, recepción, venta, pago, transferencia o devolución) permite el registro de cantidades, capacidades, cupos o importes monetarios negativos; asimismo, los estados de los documentos, tipos de zona, tipos de ajuste y condiciones de productos deben restringirse a valores válidos predefinidos.
+\end{enumerate}
+
+\subsection{Arquitectura de Microservicios, Distribución y Seguridad}
+\begin{enumerate}[label=\textbf{RN-\arabic*.}, resume]
+    \item \textbf{Separación por Microservicios (Esquemas DDD):} Los datos se dividen en nueve dominios de responsabilidad estrictamente aislados mediante esquemas independientes: \textit{Infraestructura y Sedes} (\texttt{infraestructura}), \textit{Catálogo de Productos} (\texttt{catalogo}), \textit{Gestión de Terceros} (\texttt{terceros}), \textit{Logística y Transporte} (\texttt{transporte}), \textit{Compras y Abastecimiento} (\texttt{compras}), \textit{Inventarios y Transferencias} (\texttt{inventarios}), \textit{Ventas y Pagos} (\texttt{ventas}), \textit{Identidad y Accesos} (\texttt{identidad}), y \textit{Reportes Corporativos} (\texttt{reportes}).
+    \item \textbf{Propiedad Exclusiva de Datos:} Cada microservicio es propietario lógico de sus tablas. Las relaciones dentro de un mismo esquema se aseguran mediante claves foráneas físicas (\texttt{FOREIGN KEY}), mientras que las relaciones entre esquemas distintos se manejan mediante identificadores compartidos documentados (\texttt{REF}).
+    \item \textbf{Trazabilidad de Cadena Transaccional y Control de Rollback (\texttt{id\_relacion} y \texttt{rechazo}):} Toda operación que involucre la coordinación de múltiples microservicios (como Ventas--Inventarios--Transporte o Compras--Inventarios--Transporte) genera un identificador global de cadena (\texttt{id\_relacion} de tipo \texttt{UUID}) compartido entre los registros afectados, acompañado de un indicador booleano (\texttt{rechazo}). Si ocurre un fallo en algún eslabón de la cadena, se marca $\texttt{rechazo} = \texttt{TRUE}$ para evidenciar la ejecución del \textit{rollback} lógico (compensación y liberación de stock reservado); en caso contrario, permanece en $\texttt{rechazo} = \texttt{FALSE}$ indicando una transacción exitosa.
+    \item \textbf{Fragmentación Horizontal por Sede y Claves Libres de Colisión:} Los conjuntos operacionales distribuidos (\texttt{inventarios} y \texttt{ventas}) se fragmentan físicamente de forma horizontal por sede. Aquellas tablas expuestas a inserciones autónomas concurrentes en múltiples nodos utilizan claves primarias \texttt{UUID} (estándar UUIDv7) para erradicar colisiones al consolidar vistas con \texttt{UNION ALL}, reservando las secuencias \texttt{SERIAL} únicamente para tablas maestras centralizadas sin riesgo de colisión.
+    \item \textbf{Aislamiento de Reportes:} El microservicio de \textit{Reportes Corporativos} (\texttt{reportes}) no almacena tablas operacionales propias; opera exclusivamente a través de vistas y consultas consolidadas de solo lectura.
+    \item \textbf{Seguridad Basada en Roles:} El acceso a la base de datos se restringe a seis perfiles (\textit{Administrador, Gerencia, Responsable de inventario, Responsable de compras, Vendedor} y \textit{Auditor}). La separación entre \texttt{catalogo} y \texttt{terceros} garantiza el aislamiento de permisos de escritura según la función operativa de cada rol.
+\end{enumerate}
+
+\subsection{Esquema de Tablas por Microservicio}
+
+A continuación, se define el esquema relacional en Tercera Forma Normal (3FN) organizado en nueve microservicios bajo el principio de responsabilidad única (\textit{Single Responsibility Principle}) y separación de contextos delimitados (\textit{Bounded Contexts}). Por convención notacional, las llaves primarias (simples o compuestas) se representan subrayadas (\underline{\texttt{atributo}}):
+
+\subsubsection*{1. Microservicio de Infraestructura y Sedes (\texttt{infraestructura})}
+\begin{itemize}
+    \item \textbf{Sedes}(\underline{id\_sede}, nombre, ciudad, direccion, tipo\_sede, telefono\_contacto, estado)
+    \item \textbf{Horarios\_Operacion\_Sede}(\underline{id\_horario}, id\_sede, dia\_semana, hora\_apertura, hora\_cierre, permite\_recepcion\_carga, estado)
+    \item \textbf{Almacenes}(\underline{id\_almacen}, id\_sede, nombre, tipo\_almacen, area\_metros\_cuadrados, estado)
+    \item \textbf{Ubicaciones\_Almacen}(\underline{id\_ubicacion}, id\_almacen, codigo\_pasillo\_estante, tipo\_zona, capacidad\_maxima\_volumen, estado)
+\end{itemize}
+
+\subsubsection*{2. Microservicio de Catálogo de Productos (\texttt{catalogo})}
+\begin{itemize}
+    \item \textbf{Paises}(\underline{id\_pais}, codigo\_iso, nombre, moneda\_oficial, estado)
+    \item \textbf{Categorias}(\underline{id\_categoria}, nombre, descripcion, estado)
+    \item \textbf{Productos}(\underline{id\_producto}, sku, nombre, id\_categoria, unidad\_medida, precio\_lista, origen\_comercial, estado)
+    \item \textbf{Productos\_Importacion}(\underline{id\_producto}, id\_pais\_origen, partida\_arancelaria, porcentaje\_arancel)
+\end{itemize}
+
+\subsubsection*{3. Microservicio de Gestión de Terceros (\texttt{terceros})}
+\begin{itemize}
+    \item \textbf{Proveedores}(\underline{id\_proveedor}, identificacion, razon\_social, id\_pais, ciudad, correo, telefono, estado)
+    \item \textbf{Producto\_Proveedor}(\underline{id\_producto, id\_proveedor}, costo\_referencia, plazo\_entrega\_dias, estado)
+    \item \textbf{Segmentos\_Cliente}(\underline{id\_segmento}, nombre\_segmento, porcentaje\_descuento\_base, dias\_plazo\_maximo, estado)
+    \item \textbf{Clientes}(\underline{id\_cliente}, id\_segmento, tipo\_documento, num\_documento, nombre\_completo, correo, telefono, ambito\_cliente, cupo\_credito, estado)
+    \item \textbf{Clientes\_Internacionales}(\underline{id\_cliente}, id\_pais\_residencia, codigo\_tax\_id, incoterm\_habitual, exento\_impuestos)
+    \item \textbf{Direcciones\_Cliente}(\underline{id\_direccion}, id\_cliente, ciudad, direccion\_entrega, nombre\_sucursal, es\_principal, fecha\_registro, estado)
+\end{itemize}
+
+\subsubsection*{4. Microservicio de Logística y Transporte (\texttt{transporte})}
+\begin{itemize}
+    \item \textbf{Empresas\_Transporte}(\underline{id\_transportadora}, identificacion, razon\_social, telefono, correo, es\_flota\_propia, estado)
+    \item \textbf{Vehiculos}(\underline{id\_vehiculo}, id\_transportadora, placa, tipo\_vehiculo, capacidad\_kg, estado)
+    \item \textbf{Conductores}(\underline{id\_conductor}, id\_transportadora, num\_documento, nombre\_completo, categoria\_licencia, telefono, estado)
+    \item \textbf{Despachos\_Transporte}(\underline{id\_despacho}, id\_relacion, id\_vehiculo, id\_conductor, numero\_guia, tipo\_operacion, modalidad\_envio, fecha\_salida, fecha\_entrega\_real, costo\_flete, estado\_envio, rechazo)
+\end{itemize}
+
+\subsubsection*{5. Microservicio de Compras y Abastecimiento (\texttt{compras})}
+\begin{itemize}
+    \item \textbf{Ordenes\_Compra}(\underline{id\_orden\_compra}, id\_relacion, id\_proveedor, id\_almacen\_destino, id\_empleado, fecha\_orden, fecha\_estimada, estado, rechazo)
+    \item \textbf{Detalle\_Orden\_Compra}(\underline{id\_orden\_compra, id\_producto}, cantidad\_solicitada, costo\_unitario)
+    \item \textbf{Recepciones\_Compra}(\underline{id\_recepcion}, id\_relacion, id\_orden\_compra, id\_despacho, fecha\_recepcion, estado, rechazo)
+    \item \textbf{Detalle\_Recepcion}(\underline{id\_recepcion, id\_producto}, cantidad\_recibida)
+\end{itemize}
+
+\subsubsection*{6. Microservicio de Inventarios y Transferencias (\texttt{inventarios})}
+\begin{itemize}
+    \item \textbf{Inventarios}(\underline{id\_sede, id\_almacen, id\_producto}, id\_ubicacion, existencia\_fisica, existencia\_reservada, stock\_minimo, fecha\_actualizacion)
+    \item \textbf{Transferencias}(\underline{id\_transferencia}, id\_relacion, id\_almacen\_origen, id\_almacen\_destino, id\_despacho, fecha\_solicitud, fecha\_despacho, fecha\_recepcion, estado, rechazo)
+    \item \textbf{Detalle\_Transferencia}(\underline{id\_transferencia, id\_producto}, cantidad\_enviada, cantidad\_recibida)
+    \item \textbf{Ajustes\_Inventario}(\underline{id\_ajuste}, id\_sede, id\_almacen, id\_producto, id\_empleado\_autoriza, tipo\_ajuste, cantidad\_ajustada, fecha\_ajuste, justificacion, estado, rechazo)
+\end{itemize}
+
+\subsubsection*{7. Microservicio de Ventas y Pagos (\texttt{ventas})}
+\begin{itemize}
+    \item \textbf{Pedidos\_Venta}(\underline{id\_pedido, id\_sede}, id\_relacion, id\_almacen, id\_cliente, id\_direccion\_entrega, id\_empleado, id\_despacho, fecha\_pedido, estado, total\_registrado, rechazo)
+    \item \textbf{Detalle\_Pedido}(\underline{id\_pedido, id\_producto}, cantidad, precio\_unitario)
+    \item \textbf{Pagos}(\underline{id\_pago}, id\_pedido, fecha\_pago, valor, medio\_pago, estado, rechazo)
+    \item \textbf{Motivos\_Devolucion}(\underline{id\_motivo}, codigo\_motivo, tipo\_motivo, descripcion, afecta\_inventario\_disponible, estado)
+    \item \textbf{Devoluciones}(\underline{id\_devolucion}, id\_relacion, id\_pedido, id\_motivo, fecha\_solicitud, estado, rechazo)
+    \item \textbf{Detalle\_Devolucion}(\underline{id\_devolucion, id\_producto}, cantidad, condicion\_producto)
+\end{itemize}
+
+\subsubsection*{8. Microservicio de Identidad y Accesos (\texttt{identidad})}
+\begin{itemize}
+    \item \textbf{Empleados}(\underline{id\_empleado}, id\_sede, num\_documento, nombre\_completo, cargo, correo, estado)
+    \item \textbf{Usuarios}(\underline{id\_usuario}, id\_empleado, nombre\_usuario, password\_hash, rol, estado, fecha\_creacion)
+    \item \textbf{Auditoria\_Accesos}(\underline{id\_auditoria}, id\_usuario, fecha\_hora, accion, objeto\_consultado)
+\end{itemize}
+
+\subsubsection*{9. Microservicio de Reportes Corporativos (\texttt{reportes})}
+\begin{itemize}
+    \item \textit{Nota estructural:} Este microservicio carece de tablas base operacionales; su esquema se compone exclusivamente de vistas consolidadas de solo lectura que integran los fragmentos y esquemas anteriores.
+\end{itemize}
+
+\subsection{Diccionario de Datos}
+
+A continuación, se detalla el diccionario de datos del modelo relacional normalizado hasta la Tercera Forma Normal (3FN). Las relaciones internas dentro de un mismo esquema se materializan como claves foráneas físicas (\texttt{FK}), mientras que los vínculos hacia entidades gobernadas por otros microservicios se registran mediante identificadores compartidos (\texttt{REF}) con integridad lógica documentada. Las tablas maestras sin riesgo de colisión emplean secuencias \texttt{SERIAL}, mientras que las entidades distribuidas, transaccionales inter-servicio y el versionado inmutable de direcciones emplean el tipo nativo \texttt{UUID}.
+
+% ==========================================
+% 1. MICROSERVICIO: INFRAESTRUCTURA
+% ==========================================
+\subsubsection*{1. Esquema: \texttt{infraestructura} (Microservicio de Infraestructura y Sedes)}
+
+\begin{longtable}{|p{3.5cm}|p{2.8cm}|p{4.2cm}|p{4.5cm}|}
+\hline
+\textbf{Columna} & \textbf{Tipo de Dato} & \textbf{Restricciones} & \textbf{Descripción} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{infraestructura.sedes}}} \\ \hline
+\texttt{id\_sede} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único de la sede. \\ \hline
+\texttt{nombre} & \texttt{VARCHAR(100)} & \texttt{NOT NULL, UNIQUE} & Nombre comercial de la sede. \\ \hline
+\texttt{ciudad} & \texttt{VARCHAR(80)} & \texttt{NOT NULL} & Ciudad donde se ubica la sede. \\ \hline
+\texttt{direccion} & \texttt{VARCHAR(150)} & \texttt{NOT NULL} & Dirección física de la sede. \\ \hline
+\texttt{tipo\_sede} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('PUNTO\_VENTA', 'CENTRO\_DISTRIBUCION', 'MIXTA')} & Tipología operativa de la sede. \\ \hline
+\texttt{telefono\_contacto} & \texttt{VARCHAR(25)} & \texttt{NOT NULL} & Número telefónico principal de la sede. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVA'} & Estado operativo (\texttt{'ACTIVA'}, \texttt{'INACTIVA'}). \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{infraestructura.horarios\_operacion\_sede}}} \\ \hline
+\texttt{id\_horario} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del turno de horario. \\ \hline
+\texttt{id\_sede} & \texttt{INT} & \texttt{FK (sedes.id\_sede), NOT NULL} & Sede a la que aplica la franja horaria. \\ \hline
+\texttt{dia\_semana} & \texttt{SMALLINT} & \texttt{NOT NULL, CHECK (dia\_semana BETWEEN 1 AND 7), UNIQUE(id\_sede, dia\_semana)} & Día de la semana (1=Lunes a 7=Domingo). \\ \hline
+\texttt{hora\_apertura} & \texttt{TIME} & \texttt{NOT NULL} & Hora de inicio de operaciones. \\ \hline
+\texttt{hora\_cierre} & \texttt{TIME} & \texttt{NOT NULL, CHECK (hora\_cierre > hora\_apertura)} & Hora de cierre de operaciones. \\ \hline
+\texttt{permite\_recepcion\_..} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT TRUE} & Indica si recibe camiones de carga en dicho día. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado del registro horario. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{infraestructura.almacenes}}} \\ \hline
+\texttt{id\_almacen} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del almacén o bodega. \\ \hline
+\texttt{id\_sede} & \texttt{INT} & \texttt{FK (sedes.id\_sede), NOT NULL} & Sede física a la que pertenece el almacén. \\ \hline
+\texttt{nombre} & \texttt{VARCHAR(100)} & \texttt{NOT NULL, UNIQUE(id\_sede, nombre)} & Nombre identificador del almacén dentro de la sede. \\ \hline
+\texttt{tipo\_almacen} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('PRINCIPAL', 'DESPACHO', 'CUARENTENA', 'TRANSITO')} & Propósito operativo del almacén. \\ \hline
+\texttt{area\_metros\_cuadr..} & \texttt{NUMERIC(10,2)} & \texttt{NOT NULL, CHECK (area\_metros\_cuadrados > 0)} & Superficie física disponible en $m^2$. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado operativo del almacén. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{infraestructura.ubicaciones\_almacen}}} \\ \hline
+\texttt{id\_ubicacion} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único de la ubicación o estantería. \\ \hline
+\texttt{id\_almacen} & \texttt{INT} & \texttt{FK (almacenes.id\_almacen), NOT NULL} & Almacén contenedor de la ubicación. \\ \hline
+\texttt{codigo\_pasillo\_est..} & \texttt{VARCHAR(30)} & \texttt{NOT NULL, UNIQUE(id\_almacen, codigo\_pasillo\_estante)} & Coordenada física (ej. \texttt{P01-E04-N02}). \\ \hline
+\texttt{tipo\_zona} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('SECO', 'REFRIGERADO', 'PESADO', 'CUARENTENA')} & Condición ambiental o de carga de la zona. \\ \hline
+\texttt{capacidad\_maxima...} & \texttt{NUMERIC(10,2)} & \texttt{NOT NULL, CHECK (capacidad\_maxima\_volumen > 0)} & Capacidad volumétrica máxima admitida. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado de disponibilidad de la ubicación. \\ \hline
+\end{longtable}
+
+% ==========================================
+% 2. MICROSERVICIO: CATÁLOGO DE PRODUCTOS
+% ==========================================
+\subsubsection*{2. Esquema: \texttt{catalogo} (Microservicio de Catálogo de Productos)}
+
+\begin{longtable}{|p{3.5cm}|p{2.8cm}|p{4.2cm}|p{4.5cm}|}
+\hline
+\textbf{Columna} & \textbf{Tipo de Dato} & \textbf{Restricciones} & \textbf{Descripción} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{catalogo.paises}}} \\ \hline
+\texttt{id\_pais} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del país. \\ \hline
+\texttt{codigo\_iso} & \texttt{CHAR(3)} & \texttt{NOT NULL, UNIQUE} & Código estándar ISO 3166-1 alfa-3 (ej. \texttt{COL}, \texttt{USA}). \\ \hline
+\texttt{nombre} & \texttt{VARCHAR(80)} & \texttt{NOT NULL, UNIQUE} & Nombre oficial del país. \\ \hline
+\texttt{moneda\_oficial} & \texttt{CHAR(3)} & \texttt{NOT NULL} & Código ISO 4217 de la divisa (ej. \texttt{COP}, \texttt{USD}). \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado del registro en el catálogo. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{catalogo.categorias}}} \\ \hline
+\texttt{id\_categoria} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único de la categoría. \\ \hline
+\texttt{nombre} & \texttt{VARCHAR(80)} & \texttt{NOT NULL, UNIQUE} & Nombre de la línea o categoría de productos. \\ \hline
+\texttt{descripcion} & \texttt{VARCHAR(250)} & \texttt{NOT NULL} & Descripción del alcance de la categoría. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado de la categoría. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{catalogo.productos}}} \\ \hline
+\texttt{id\_producto} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del producto. \\ \hline
+\texttt{sku} & \texttt{VARCHAR(40)} & \texttt{NOT NULL, UNIQUE} & Código de referencia de almacén único. \\ \hline
+\texttt{nombre} & \texttt{VARCHAR(150)} & \texttt{NOT NULL} & Nombre comercial del producto. \\ \hline
+\texttt{id\_categoria} & \texttt{INT} & \texttt{FK (categorias.id\_categoria), NOT NULL} & Categoría a la que pertenece el producto. \\ \hline
+\texttt{unidad\_medida} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('UNIDAD', 'CAJA', 'KG', 'LITRO', 'PALLET')} & Unidad de manejo de inventario y venta. \\ \hline
+\texttt{precio\_lista} & \texttt{NUMERIC(12,2)} & \texttt{NOT NULL, CHECK (precio\_lista > 0)} & Precio base de venta al público. \\ \hline
+\texttt{origen\_comercial} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('NACIONAL', 'IMPORTADO')} & Clasificación de procedencia del producto. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado comercial (\texttt{'ACTIVO'}, \texttt{'INACTIVO'}, \texttt{'DESCONTINUADO'}). \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{catalogo.productos\_importacion} (Especialización 1:1 de \texttt{productos})}} \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{PK, FK (productos.id\_producto), NOT NULL} & Identificador del producto importado. \\ \hline
+\texttt{id\_pais\_origen} & \texttt{INT} & \texttt{FK (paises.id\_pais), NOT NULL} & País extranjero de fabricación. \\ \hline
+\texttt{partida\_arancelaria} & \texttt{VARCHAR(20)} & \texttt{NOT NULL} & Código de clasificación aduanera armonizada. \\ \hline
+\texttt{porcentaje\_arancel} & \texttt{NUMERIC(5,2)} & \texttt{NOT NULL, CHECK (porcentaje\_arancel >= 0 AND porcentaje\_arancel <= 100)} & Tasa porcentual de arancel de importación. \\ \hline
+\end{longtable}
+
+% ==========================================
+% 3. MICROSERVICIO: GESTIÓN DE TERCEROS
+% ==========================================
+\subsubsection*{3. Esquema: \texttt{terceros} (Microservicio de Gestión de Terceros: Clientes y Proveedores)}
+
+\begin{longtable}{|p{3.5cm}|p{2.8cm}|p{4.2cm}|p{4.5cm}|}
+\hline
+\textbf{Columna} & \textbf{Tipo de Dato} & \textbf{Restricciones} & \textbf{Descripción} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{terceros.proveedores}}} \\ \hline
+\texttt{id\_proveedor} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del proveedor. \\ \hline
+\texttt{identificacion} & \texttt{VARCHAR(30)} & \texttt{NOT NULL, UNIQUE} & NIT o identificación fiscal del proveedor. \\ \hline
+\texttt{razon\_social} & \texttt{VARCHAR(150)} & \texttt{NOT NULL} & Nombre legal o razón social de la empresa proveedora. \\ \hline
+\texttt{id\_pais} & \texttt{INT} & \texttt{REF (catalogo.paises), NOT NULL} & Identificador compartido del país de domicilio. \\ \hline
+\texttt{ciudad} & \texttt{VARCHAR(80)} & \texttt{NOT NULL} & Ciudad principal de operación. \\ \hline
+\texttt{correo} & \texttt{VARCHAR(120)} & \texttt{NOT NULL, UNIQUE} & Correo electrónico de contacto comercial. \\ \hline
+\texttt{telefono} & \texttt{VARCHAR(25)} & \texttt{NOT NULL} & Teléfono de contacto del proveedor. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado operativo del proveedor. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{terceros.producto\_proveedor}}} \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{PK, REF (catalogo.productos), NOT NULL} & Identificador compartido del producto suministrado. \\ \hline
+\texttt{id\_proveedor} & \texttt{INT} & \texttt{PK, FK (proveedores.id\_proveedor), NOT NULL} & Proveedor que abastece el ítem (parte de PK compuesta). \\ \hline
+\texttt{costo\_referencia} & \texttt{NUMERIC(12,2)} & \texttt{NOT NULL, CHECK (costo\_referencia > 0)} & Costo unitario pactado de referencia. \\ \hline
+\texttt{plazo\_entrega\_dias} & \texttt{INT} & \texttt{NOT NULL, CHECK (plazo\_entrega\_dias > 0)} & Tiempo estimado de abastecimiento (\textit{Lead Time}) en días. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Vigencia del convenio de suministro. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{terceros.segmentos\_cliente}}} \\ \hline
+\texttt{id\_segmento} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del segmento comercial. \\ \hline
+\texttt{nombre\_segmento} & \texttt{ENUM} & \texttt{NOT NULL, UNIQUE, CHECK IN ('MINORISTA', 'MAYORISTA', 'CORPORATIVO', 'DISTRIBUIDOR')} & Categoría comercial del cliente. \\ \hline
+\texttt{porcentaje\_descuento\_base} & \texttt{NUMERIC(5,2)} & \texttt{NOT NULL, CHECK (porcentaje\_descuento\_base BETWEEN 0 AND 100)} & Descuento comercial sugerido sobre precio de lista. \\ \hline
+\texttt{dias\_plazo\_maximo} & \texttt{INT} & \texttt{NOT NULL, CHECK (dias\_plazo\_maximo >= 0)} & Plazo máximo de cartera permitido en días. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado del segmento. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{terceros.clientes}}} \\ \hline
+\texttt{id\_cliente} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del cliente. \\ \hline
+\texttt{id\_segmento} & \texttt{INT} & \texttt{FK (segmentos\_cliente.id\_segmento), NOT NULL} & Segmento comercial asignado. \\ \hline
+\texttt{tipo\_documento} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('CC', 'NIT', 'CE', 'PASAPORTE', 'TAX\_ID')} & Tipo de identificación legal. \\ \hline
+\texttt{num\_documento} & \texttt{VARCHAR(30)} & \texttt{NOT NULL, UNIQUE(tipo\_documento, num\_documento)} & Número de documento de identificación. \\ \hline
+\texttt{nombre\_completo} & \texttt{VARCHAR(150)} & \texttt{NOT NULL} & Nombre completo o razón social del cliente. \\ \hline
+\texttt{correo} & \texttt{VARCHAR(120)} & \texttt{NOT NULL, UNIQUE} & Correo electrónico para facturación y notificaciones. \\ \hline
+\texttt{telefono} & \texttt{VARCHAR(25)} & \texttt{NOT NULL} & Teléfono principal de contacto. \\ \hline
+\texttt{ambito\_cliente} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('NACIONAL', 'INTERNACIONAL')} & Clasificación geográfica/tributaria del cliente. \\ \hline
+\texttt{cupo\_credito} & \texttt{NUMERIC(14,2)} & \texttt{NOT NULL, DEFAULT 0, CHECK (cupo\_credito >= 0)} & Monto máximo autorizado para ventas a crédito. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado comercial del cliente. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{terceros.clientes\_internacionales} (Especialización 1:1 de \texttt{clientes})}} \\ \hline
+\texttt{id\_cliente} & \texttt{INT} & \texttt{PK, FK (clientes.id\_cliente), NOT NULL} & Identificador del cliente de exportación. \\ \hline
+\texttt{id\_pais\_residencia} & \texttt{INT} & \texttt{REF (catalogo.paises), NOT NULL} & Identificador compartido del país de residencia fiscal. \\ \hline
+\texttt{codigo\_tax\_id} & \texttt{VARCHAR(40)} & \texttt{NOT NULL, UNIQUE} & Identificador tributario internacional en país destino. \\ \hline
+\texttt{incoterm\_habitual} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('EXW', 'FOB', 'CIF', 'DAP', 'DDP')} & Término de comercio internacional pactado por defecto. \\ \hline
+\texttt{exento\_impuestos} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT TRUE} & Indica exención de impuestos locales por exportación. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{terceros.direcciones\_cliente} (Historial Inmutable Append-Only)}} \\ \hline
+\texttt{id\_direccion} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador global inmutable de la versión de dirección. \\ \hline
+\texttt{id\_cliente} & \texttt{INT} & \texttt{FK (clientes.id\_cliente), NOT NULL} & Cliente titular de la dirección. \\ \hline
+\texttt{ciudad} & \texttt{VARCHAR(80)} & \texttt{NOT NULL} & Ciudad de destino de la entrega. \\ \hline
+\texttt{direccion\_entrega} & \texttt{VARCHAR(150)} & \texttt{NOT NULL} & Dirección física detallada (inmutable tras creación). \\ \hline
+\texttt{nombre\_sucursal} & \texttt{VARCHAR(80)} & \texttt{NOT NULL} & Alias o nombre de la bodega/sucursal del cliente. \\ \hline
+\texttt{es\_principal} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & Indica si es el domicilio predeterminado de despacho actual. \\ \hline
+\texttt{fecha\_registro} & \texttt{TIMESTAMP} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Marca temporal de alta de la dirección en el historial. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Vigencia (\texttt{'ACTIVO'}, \texttt{'INACTIVO'} por cambio de sede/nomenclatura). \\ \hline
+\end{longtable}
+
+% ==========================================
+% 4. MICROSERVICIO: LOGÍSTICA Y TRANSPORTE
+% ==========================================
+\subsubsection*{4. Esquema: \texttt{transporte} (Microservicio de Logística y Transporte)}
+
+\begin{longtable}{|p{3.5cm}|p{2.8cm}|p{4.2cm}|p{4.5cm}|}
+\hline
+\textbf{Columna} & \textbf{Tipo de Dato} & \textbf{Restricciones} & \textbf{Descripción} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{transporte.empresas\_transporte}}} \\ \hline
+\texttt{id\_transportadora} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único de la empresa transportadora. \\ \hline
+\texttt{identificacion} & \texttt{VARCHAR(30)} & \texttt{NOT NULL, UNIQUE} & NIT o documento fiscal del operador logístico. \\ \hline
+\texttt{razon\_social} & \texttt{VARCHAR(150)} & \texttt{NOT NULL} & Nombre o razón social de la transportadora. \\ \hline
+\texttt{telefono} & \texttt{VARCHAR(25)} & \texttt{NOT NULL} & Teléfono de contacto de tráfico y monitoreo. \\ \hline
+\texttt{correo} & \texttt{VARCHAR(120)} & \texttt{NOT NULL, UNIQUE} & Correo electrónico de coordinación logística. \\ \hline
+\texttt{es\_flota\_propia} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & Distingue entre flota interna de la empresa o de un tercero. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado operativo de la transportadora. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{transporte.vehiculos}}} \\ \hline
+\texttt{id\_vehiculo} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del vehículo de carga. \\ \hline
+\texttt{id\_transportadora} & \texttt{INT} & \texttt{FK (id\_transportadora), NOT NULL} & Empresa transportadora propietaria u operadora. \\ \hline
+\texttt{placa} & \texttt{VARCHAR(15)} & \texttt{NOT NULL, UNIQUE} & Matrícula o placa vehicular única. \\ \hline
+\texttt{tipo\_vehiculo} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('FURGON', 'CAMION\_SENCILLO', 'TRACTOCAMION', 'REFRIGERADO', 'VAN')} & Tipología de carrocería y carga del vehículo. \\ \hline
+\texttt{capacidad\_kg} & \texttt{NUMERIC(10,2)} & \texttt{NOT NULL, CHECK (capacidad\_kg > 0)} & Capacidad máxima de carga útil en kilogramos. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado operativo (\texttt{'ACTIVO'}, \texttt{'EN\_MANTENIMIENTO'}, \texttt{'INACTIVO'}). \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{transporte.conductores}}} \\ \hline
+\texttt{id\_conductor} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del conductor. \\ \hline
+\texttt{id\_transportadora} & \texttt{INT} & \texttt{FK (empresas\_transporte.id\_transportadora), NOT NULL} & Empresa transportadora a la que está adscrito. \\ \hline
+\texttt{num\_documento} & \texttt{VARCHAR(30)} & \texttt{NOT NULL, UNIQUE} & Documento de identidad del conductor. \\ \hline
+\texttt{nombre\_completo} & \texttt{VARCHAR(150)} & \texttt{NOT NULL} & Nombres y apellidos del conductor. \\ \hline
+\texttt{categoria\_licencia} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('C1', 'C2', 'C3')} & Categoría de licencia de conducción de carga. \\ \hline
+\texttt{telefono} & \texttt{VARCHAR(25)} & \texttt{NOT NULL} & Número celular de contacto en ruta. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado de habilitación del conductor. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{transporte.despachos\_transporte}}} \\ \hline
+\texttt{id\_despacho} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global del despacho logístico (UUIDv7). \\ \hline
+\texttt{id\_relacion} & \texttt{UUID} & \texttt{NOT NULL} & Identificador de cadena que vincula los 3 microservicios. \\ \hline
+\texttt{id\_vehiculo} & \texttt{INT} & \texttt{FK (vehiculos.id\_vehiculo), NOT NULL} & Vehículo asignado al movimiento. \\ \hline
+\texttt{id\_conductor} & \texttt{INT} & \texttt{FK (conductores.id\_conductor), NOT NULL} & Conductor responsable del traslado. \\ \hline
+\texttt{numero\_guia} & \texttt{VARCHAR(40)} & \texttt{NOT NULL, UNIQUE} & Número único de guía o manifiesto de carga. \\ \hline
+\texttt{tipo\_operacion} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('RECEPCION\_COMPRA', 'TRANSFERENCIA\_SEDE', 'DESPACHO\_VENTA')} & Naturaleza del movimiento de mercancía. \\ \hline
+\texttt{modalidad\_envio} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('TERRESTRE\_URBANO', 'TERRESTRE\_NACIONAL', 'AEREO', 'MARITIMO')} & Modalidad logística empleada. \\ \hline
+\texttt{fecha\_salida} & \texttt{TIMESTAMP} & \texttt{NOT NULL} & Fecha y hora de inicio del tránsito. \\ \hline
+\texttt{fecha\_entrega\_real} & \texttt{TIMESTAMP} & \texttt{NULL, CHECK (fecha\_entrega\_real IS NULL OR fecha\_entrega\_real >= fecha\_salida)} & Fecha y hora de llegada efectiva al destino. \\ \hline
+\texttt{costo\_flete} & \texttt{NUMERIC(12,2)} & \texttt{NOT NULL, DEFAULT 0, CHECK (costo\_flete >= 0)} & Costo logístico asociado al transporte. \\ \hline
+\texttt{estado\_envio} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('PROGRAMADO', 'EN\_TRANSITO', 'ENTREGADO', 'INCIDENCIA', 'CANCELADO')} & Estado de seguimiento de la guía. \\ \hline
+\texttt{rechazo} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & \texttt{TRUE} si la cadena falló y ejecutó rollback; \texttt{FALSE} si fue exitosa. \\ \hline
+\end{longtable}
+
+% ==========================================
+% 5. MICROSERVICIO: COMPRAS Y ABASTECIMIENTO
+% ==========================================
+\subsubsection*{5. Esquema: \texttt{compras} (Microservicio de Compras y Abastecimiento)}
+
+\begin{longtable}{|p{3.5cm}|p{2.8cm}|p{4.2cm}|p{4.5cm}|}
+\hline
+\textbf{Columna} & \textbf{Tipo de Dato} & \textbf{Restricciones} & \textbf{Descripción} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{compras.ordenes\_compra}}} \\ \hline
+\texttt{id\_orden\_compra} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global de la orden de compra (UUIDv7). \\ \hline
+\texttt{id\_relacion} & \texttt{UUID} & \texttt{NOT NULL} & Identificador de cadena transaccional inter-microservicio. \\ \hline
+\texttt{id\_proveedor} & \texttt{INT} & \texttt{REF (terceros.proveedores), NOT NULL} & Identificador compartido del proveedor adjudicado. \\ \hline
+\texttt{id\_almacen\_destino} & \texttt{INT} & \texttt{REF (infraestructura.almacenes), NOT NULL} & Identificador compartido del almacén receptor. \\ \hline
+\texttt{id\_empleado} & \texttt{INT} & \texttt{REF (identidad.empleados), NOT NULL} & Identificador compartido del comprador responsable. \\ \hline
+\texttt{fecha\_orden} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} & Fecha de emisión de la orden de compra. \\ \hline
+\texttt{fecha\_estimada} & \texttt{DATE} & \texttt{NOT NULL, CHECK (fecha\_estimada >= fecha\_orden)} & Fecha comprometida de entrega por el proveedor. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('EMITIDA', 'RECIBIDA\_PARCIAL', 'COMPLETADA', 'CANCELADA')} & Estado de cumplimiento de la orden. \\ \hline
+\texttt{rechazo} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & \texttt{TRUE} si ocurrió rechazo y rollback en la cadena; \texttt{FALSE} si fue exitosa. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{compras.detalle\_orden\_compra}}} \\ \hline
+\texttt{id\_orden\_compra} & \texttt{UUID} & \texttt{PK, FK (ordenes\_compra.id\_orden\_compra), NOT NULL} & Orden de compra asociada (parte de PK compuesta). \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{PK, REF (catalogo.productos), NOT NULL} & Producto solicitado (parte de PK compuesta). \\ \hline
+\texttt{cantidad\_solicitada} & \texttt{INT} & \texttt{NOT NULL, CHECK (cantidad\_solicitada > 0)} & Unidades requeridas al proveedor. \\ \hline
+\texttt{costo\_unitario} & \texttt{NUMERIC(12,2)} & \texttt{NOT NULL, CHECK (costo\_unitario > 0)} & Costo histórico unitario pactado en la compra. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{compras.recepciones\_compra}}} \\ \hline
+\texttt{id\_recepcion} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global del acta de recepción (UUIDv7). \\ \hline
+\texttt{id\_relacion} & \texttt{UUID} & \texttt{NOT NULL} & Identificador de cadena que vincula Compra--Transporte--Inventario. \\ \hline
+\texttt{id\_orden\_compra} & \texttt{UUID} & \texttt{FK (ordenes\_compra.id\_orden\_compra), NOT NULL} & Orden de compra a la que abona la entrega. \\ \hline
+\texttt{id\_despacho} & \texttt{UUID} & \texttt{REF (transporte.despachos\_transporte), NOT NULL} & Referencia al despacho, vehículo y guía de ingreso. \\ \hline
+\texttt{fecha\_recepcion} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} & Fecha efectiva de ingreso al almacén. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('ACEPTADA\_TOTAL', 'ACEPTADA\_PARCIAL', 'RECHAZADA')} & Resultado de la inspección de recepción. \\ \hline
+\texttt{rechazo} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & \texttt{TRUE} si la recepción fue rechazada y revertida; \texttt{FALSE} en caso normal. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{compras.detalle\_recepcion}}} \\ \hline
+\texttt{id\_recepcion} & \texttt{UUID} & \texttt{PK, FK (recepciones\_compra.id\_recepcion), NOT NULL} & Recepción asociada (parte de PK compuesta). \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{PK, REF (catalogo.productos), NOT NULL} & Producto verificado en rampa (parte de PK compuesta). \\ \hline
+\texttt{cantidad\_recibida} & \texttt{INT} & \texttt{NOT NULL, CHECK (cantidad\_recibida > 0)} & Unidades físicas efectivamente ingresadas. \\ \hline
+\end{longtable}
+
+% ==========================================
+% 6. MICROSERVICIO: INVENTARIOS Y TRANSFERENCIAS
+% ==========================================
+\subsubsection*{6. Esquema: \texttt{inventarios} (Microservicio de Inventarios y Transferencias)}
+
+\begin{longtable}{|p{3.5cm}|p{2.8cm}|p{4.2cm}|p{4.5cm}|}
+\hline
+\textbf{Columna} & \textbf{Tipo de Dato} & \textbf{Restricciones} & \textbf{Descripción} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{inventarios.inventarios} (Fragmentada horizontalmente por \texttt{id\_sede})}} \\ \hline
+\texttt{id\_sede} & \texttt{INT} & \texttt{PK, REF (infraestructura.sedes), NOT NULL} & Clave de fragmentación horizontal por sede (PK compuesta). \\ \hline
+\texttt{id\_almacen} & \texttt{INT} & \texttt{PK, REF (infraestructura.almacenes), NOT NULL} & Almacén donde reposa la mercancía (PK compuesta). \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{PK, REF (catalogo.productos), NOT NULL} & Producto inventariado (PK compuesta). \\ \hline
+\texttt{id\_ubicacion} & \texttt{INT} & \texttt{REF (infraestructura.ubicaciones\_almacen), NOT NULL} & Estantería o zona física asignada dentro del almacén. \\ \hline
+\texttt{existencia\_fisica} & \texttt{INT} & \texttt{NOT NULL, DEFAULT 0, CHECK (existencia\_fisica >= 0)} & Saldo físico real presente en estantería. \\ \hline
+\texttt{existencia\_reservada} & \texttt{INT} & \texttt{NOT NULL, DEFAULT 0, CHECK (existencia\_reservada >= 0 AND existencia\_reservada <= existencia\_fisica)} & Unidades bloqueadas por cadenas transaccionales en curso. \\ \hline
+\texttt{stock\_minimo} & \texttt{INT} & \texttt{NOT NULL, CHECK (stock\_minimo >= 0)} & Punto de reorden para alertas de desabastecimiento. \\ \hline
+\texttt{fecha\_actualizacion} & \texttt{TIMESTAMP} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Marca temporal del último movimiento o reserva de stock. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{inventarios.transferencias}}} \\ \hline
+\texttt{id\_transferencia} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global de la transferencia (UUIDv7). \\ \hline
+\texttt{id\_relacion} & \texttt{UUID} & \texttt{NOT NULL} & Identificador de cadena que vincula Origen--Transporte--Destino. \\ \hline
+\texttt{id\_almacen\_origen} & \texttt{INT} & \texttt{REF (infraestructura.almacenes), NOT NULL} & Almacén emisor de la mercancía. \\ \hline
+\texttt{id\_almacen\_destino} & \texttt{INT} & \texttt{REF (infraestructura.almacenes), NOT NULL, CHECK (id\_almacen\_origen <> id\_almacen\_destino)} & Almacén receptor (debe ser distinto al origen). \\ \hline
+\texttt{id\_despacho} & \texttt{UUID} & \texttt{REF (transporte.despachos\_transporte), NOT NULL} & Despacho logístico, placa y guía del traslado. \\ \hline
+\texttt{fecha\_solicitud} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} & Fecha de solicitud del traslado. \\ \hline
+\texttt{fecha\_despacho} & \texttt{DATE} & \texttt{NULL, CHECK (fecha\_despacho IS NULL OR fecha\_despacho >= fecha\_solicitud)} & Fecha de salida del almacén de origen. \\ \hline
+\texttt{fecha\_recepcion} & \texttt{DATE} & \texttt{NULL, CHECK (fecha\_recepcion IS NULL OR fecha\_recepcion >= fecha\_despacho)} & Fecha de llegada al almacén de destino. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('SOLICITADA', 'EN\_TRANSITO', 'RECIBIDA', 'RECIBIDA\_CON\_DIFERENCIA', 'CANCELADA')} & Estado operativo de la transferencia. \\ \hline
+\texttt{rechazo} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & \texttt{TRUE} si el traslado falló y liberó la reserva en origen; \texttt{FALSE} si fue exitoso. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{inventarios.detalle\_transferencia}}} \\ \hline
+\texttt{id\_transferencia} & \texttt{UUID} & \texttt{PK, FK (transferencias.id\_transferencia), NOT NULL} & Transferencia asociada (parte de PK compuesta). \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{PK, REF (catalogo.productos), NOT NULL} & Producto trasladado (parte de PK compuesta). \\ \hline
+\texttt{cantidad\_enviada} & \texttt{INT} & \texttt{NOT NULL, CHECK (cantidad\_enviada > 0)} & Unidades despachadas desde el origen. \\ \hline
+\texttt{cantidad\_recibida} & \texttt{INT} & \texttt{NOT NULL, DEFAULT 0, CHECK (cantidad\_recibida >= 0)} & Unidades confirmadas en el almacén destino. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{inventarios.ajustes\_inventario} (Fragmentada horizontalmente por \texttt{id\_sede})}} \\ \hline
+\texttt{id\_ajuste} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global del acta de ajuste (UUIDv7). \\ \hline
+\texttt{id\_sede} & \texttt{INT} & \texttt{REF (infraestructura.sedes), NOT NULL, FK Compuesta} & Sede donde ocurre el ajuste. \\ \hline
+\texttt{id\_almacen} & \texttt{INT} & \texttt{REF (infraestructura.almacenes), NOT NULL, FK Compuesta} & Almacén donde se ajusta el stock. \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{REF (catalogo.productos), NOT NULL, FK Compuesta (inventarios)} & Producto afectado por el ajuste. \\ \hline
+\texttt{id\_empleado\_autoriza} & \texttt{INT} & \texttt{REF (identidad.empleados), NOT NULL} & Empleado con rol de inventario que autoriza. \\ \hline
+\texttt{tipo\_ajuste} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('MERMA\_AVERIA', 'BAJA\_VENCIMIENTO', 'PERDIDA\_ROBO', 'SOBRANTE\_CONTEO', 'FALTANTE\_CONTEO')} & Causa tipificada de la conciliación física. \\ \hline
+\texttt{cantidad\_ajustada} & \texttt{INT} & \texttt{NOT NULL, CHECK (cantidad\_ajustada > 0)} & Cantidad de unidades ajustadas (valor absoluto). \\ \hline
+\texttt{fecha\_ajuste} & \texttt{TIMESTAMP} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Fecha y hora de aplicación del ajuste. \\ \hline
+\texttt{justificacion} & \texttt{VARCHAR(250)} & \texttt{NOT NULL} & Observación de auditoría sobre el conteo o siniestro. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('APLICADO', 'ANULADO')} & Estado contable del ajuste. \\ \hline
+\texttt{rechazo} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & \texttt{TRUE} si el ajuste fue revertido por auditoría; \texttt{FALSE} en caso normal. \\ \hline
+\end{longtable}
+
+% ==========================================
+% 7. MICROSERVICIO: VENTAS Y PAGOS
+% ==========================================
+\subsubsection*{7. Esquema: \texttt{ventas} (Microservicio de Ventas y Pagos)}
+
+\begin{longtable}{|p{3.5cm}|p{2.8cm}|p{4.2cm}|p{4.5cm}|}
+\hline
+\textbf{Columna} & \textbf{Tipo de Dato} & \textbf{Restricciones} & \textbf{Descripción} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{ventas.pedidos\_venta} (Fragmentada horizontalmente por \texttt{id\_sede})}} \\ \hline
+\texttt{id\_pedido} & \texttt{UUID} & \texttt{PK (junto a id\_sede), NOT NULL, DEFAULT uuidv7()} & Identificador único global del pedido de venta (UUIDv7). \\ \hline
+\texttt{id\_sede} & \texttt{INT} & \texttt{PK, REF (infraestructura.sedes), NOT NULL} & Clave de fragmentación horizontal por sede de venta. \\ \hline
+\texttt{id\_relacion} & \texttt{UUID} & \texttt{NOT NULL} & Identificador de cadena que relaciona Ventas--Inventarios--Transporte. \\ \hline
+\texttt{id\_almacen} & \texttt{INT} & \texttt{REF (infraestructura.almacenes), NOT NULL} & Almacén desde donde se despacha el pedido. \\ \hline
+\texttt{id\_cliente} & \texttt{INT} & \texttt{REF (terceros.clientes), NOT NULL} & Cliente comprador titular del pedido. \\ \hline
+\texttt{id\_direccion\_entrega} & \texttt{UUID} & \texttt{REF (terceros.direcciones\_cliente), NOT NULL} & Referencia al UUID inmutable de la dirección histórica del cliente. \\ \hline
+\texttt{id\_empleado} & \texttt{INT} & \texttt{REF (identidad.empleados), NOT NULL} & Vendedor responsable de la operación. \\ \hline
+\texttt{id\_despacho} & \texttt{UUID} & \texttt{REF (transporte.despachos\_transporte), NULL} & Despacho logístico asignado (vehículo, conductor y guía). \\ \hline
+\texttt{fecha\_pedido} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} & Fecha de registro comercial del pedido. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('PENDIENTE', 'CONFIRMADO', 'DESPACHADO', 'ENTREGADO', 'CANCELADO')} & Estado del ciclo de vida del pedido. \\ \hline
+\texttt{total\_registrado} & \texttt{NUMERIC(14,2)} & \texttt{NOT NULL, CHECK (total\_registrado > 0)} & Valor monetario total facturado en el pedido. \\ \hline
+\texttt{rechazo} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & \texttt{TRUE} si fue rechazada (rollback de reserva/transporte); \texttt{FALSE} si fue exitosa. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{ventas.detalle\_pedido}}} \\ \hline
+\texttt{id\_pedido} & \texttt{UUID} & \texttt{PK, FK (pedidos\_venta.id\_pedido), NOT NULL} & Pedido de venta asociado (parte de PK compuesta). \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{PK, REF (catalogo.productos), NOT NULL} & Producto vendido (parte de PK compuesta). \\ \hline
+\texttt{cantidad} & \texttt{INT} & \texttt{NOT NULL, CHECK (cantidad > 0)} & Cantidad de unidades vendidas del ítem. \\ \hline
+\texttt{precio\_unitario} & \texttt{NUMERIC(12,2)} & \texttt{NOT NULL, CHECK (precio\_unitario > 0)} & Precio histórico de venta aplicado en la transacción. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{ventas.pagos}}} \\ \hline
+\texttt{id\_pago} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global del recibo o pago (UUIDv7). \\ \hline
+\texttt{id\_pedido} & \texttt{UUID} & \texttt{FK (pedidos\_venta.id\_pedido), NOT NULL} & Pedido de venta al cual abona el pago. \\ \hline
+\texttt{fecha\_pago} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} & Fecha del recaudo. \\ \hline
+\texttt{valor} & \texttt{NUMERIC(14,2)} & \texttt{NOT NULL, CHECK (valor > 0)} & Importe monetario abonado en el pago. \\ \hline
+\texttt{medio\_pago} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('TRANSFERENCIA', 'TARJETA\_CREDITO', 'TARJETA\_DEBITO', 'EFECTIVO', 'CHEQUE', 'CREDITO\_DIRECTO')} & Instrumento financiero utilizado. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('PENDIENTE', 'CONFIRMADO', 'RECHAZADO', 'ANULADO')} & Estado de verificación bancaria del pago. \\ \hline
+\texttt{rechazo} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & \texttt{TRUE} si el pago falló y disparó rollback del pedido; \texttt{FALSE} si fue exitoso. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{ventas.motivos\_devolucion}}} \\ \hline
+\texttt{id\_motivo} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del motivo en el catálogo cerrado. \\ \hline
+\texttt{codigo\_motivo} & \texttt{VARCHAR(20)} & \texttt{NOT NULL, UNIQUE} & Código nemotécnico único (ej. \texttt{DEV-FAB-01}). \\ \hline
+\texttt{tipo\_motivo} & \texttt{ENUM} & \texttt{NOT NULL, UNIQUE, CHECK IN ('DEFECTO\_FABRICA', 'AVERIA\_ENTREGA', 'ERROR\_DESPACHO', 'PRODUCTO\_VENCIDO', 'DESISTIMIENTO\_CLIENTE', 'INCUMPLIMIENTO\_ENTREGA')} & Clasificación tipificada estricta (prohibido texto libre). \\ \hline
+\texttt{descripcion} & \texttt{VARCHAR(200)} & \texttt{NOT NULL} & Explicación normativa del causal de devolución. \\ \hline
+\texttt{afecta\_inventario\_disponible} & \texttt{BOOLEAN} & \texttt{NOT NULL} & Indica si el motivo permite reingreso a stock apto de venta. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Vigencia del causal en el sistema. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{ventas.devoluciones}}} \\ \hline
+\texttt{id\_devolucion} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global de la solicitud de devolución (UUIDv7). \\ \hline
+\texttt{id\_relacion} & \texttt{UUID} & \texttt{NOT NULL} & Identificador de cadena que vincula la devolución con el reingreso a inventario. \\ \hline
+\texttt{id\_pedido} & \texttt{UUID} & \texttt{FK (pedidos\_venta.id\_pedido), NOT NULL} & Pedido de venta original sobre el que se reclama. \\ \hline
+\texttt{id\_motivo} & \texttt{INT} & \texttt{FK (motivos\_devolucion.id\_motivo), NOT NULL} & Clave foránea hacia el catálogo cerrado de motivos. \\ \hline
+\texttt{fecha\_solicitud} & \texttt{DATE} & \texttt{NOT NULL, DEFAULT CURRENT\_DATE} & Fecha de radicación de la devolución. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('SOLICITADA', 'APROBADA', 'RECHAZADA', 'PROCESADA')} & Estado de resolución de la devolución. \\ \hline
+\texttt{rechazo} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & \texttt{TRUE} si el trámite fue desestimado/revertido; \texttt{FALSE} si procedió sin fallos. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{ventas.detalle\_devolucion}}} \\ \hline
+\texttt{id\_devolucion} & \texttt{UUID} & \texttt{PK, FK (devoluciones.id\_devolucion), NOT NULL} & Devolución asociada (parte de PK compuesta). \\ \hline
+\texttt{id\_producto} & \texttt{INT} & \texttt{PK, REF (catalogo.productos), NOT NULL} & Producto devuelto (parte de PK compuesta). \\ \hline
+\texttt{cantidad} & \texttt{INT} & \texttt{NOT NULL, CHECK (cantidad > 0)} & Unidades devueltas por el cliente. \\ \hline
+\texttt{condicion\_producto} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('APTO\_REVENTA', 'AVERIADO', 'DEFECTUOSO', 'VENCIDO')} & Estado físico de reingreso de la mercancía. \\ \hline
+\end{longtable}
+
+% ==========================================
+% 8. MICROSERVICIO: IDENTIDAD Y ACCESOS
+% ==========================================
+\subsubsection*{8. Esquema: \texttt{identidad} (Microservicio de Identidad y Accesos)}
+
+\begin{longtable}{|p{3.5cm}|p{2.8cm}|p{4.2cm}|p{4.5cm}|}
+\hline
+\textbf{Columna} & \textbf{Tipo de Dato} & \textbf{Restricciones} & \textbf{Descripción} \\ \hline
+\endhead
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.empleados}}} \\ \hline
+\texttt{id\_empleado} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del empleado en la nómina. \\ \hline
+\texttt{id\_sede} & \texttt{INT} & \texttt{REF (infraestructura.sedes), NOT NULL} & Sede de trabajo a la que está adscrito el funcionario. \\ \hline
+\texttt{num\_documento} & \texttt{VARCHAR(30)} & \texttt{NOT NULL, UNIQUE} & Cédula o documento de identidad único del empleado. \\ \hline
+\texttt{nombre\_completo} & \texttt{VARCHAR(150)} & \texttt{NOT NULL} & Nombres y apellidos completos del empleado. \\ \hline
+\texttt{cargo} & \texttt{VARCHAR(80)} & \texttt{NOT NULL} & Cargo organizacional (ej. Jefe de Bodega, Ejecutivo de Ventas). \\ \hline
+\texttt{correo} & \texttt{VARCHAR(120)} & \texttt{NOT NULL, UNIQUE} & Correo electrónico institucional único. \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado laboral (\texttt{'ACTIVO'}, \texttt{'SUSPENDIDO'}, \texttt{'RETIRADO'}). \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.usuarios}}} \\ \hline
+\texttt{id\_usuario} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único de la cuenta de usuario. \\ \hline
+\texttt{id\_empleado} & \texttt{INT} & \texttt{FK (empleados.id\_empleado), NOT NULL, UNIQUE} & Empleado titular de la cuenta (relación 1:1). \\ \hline
+\texttt{nombre\_usuario} & \texttt{VARCHAR(50)} & \texttt{NOT NULL, UNIQUE} & Alias de inicio de sesión (\textit{username}). \\ \hline
+\texttt{password\_hash} & \texttt{VARCHAR(255)} & \texttt{NOT NULL} & Resumen criptográfico de la contraseña de acceso. \\ \hline
+\texttt{rol} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('ADMINISTRADOR', 'GERENCIA', 'RESPONSABLE\_INVENTARIO', 'RESPONSABLE\_COMPRAS', 'VENDEDOR', 'AUDITOR')} & Rol de seguridad asignado (alineado con los 6 roles de BD). \\ \hline
+\texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado de la credencial (\texttt{'ACTIVO'}, \texttt{'BLOQUEADO'}, \texttt{'INACTIVO'}). \\ \hline
+\texttt{fecha\_creacion} & \texttt{TIMESTAMP} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Fecha y hora de alta del usuario en el sistema. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.auditoria\_accesos}}} \\ \hline
+\texttt{id\_auditoria} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global del evento de auditoría (UUIDv7). \\ \hline
+\texttt{id\_usuario} & \texttt{INT} & \texttt{FK (usuarios.id\_usuario), NOT NULL} & Usuario que ejecutó la operación auditada. \\ \hline
+\texttt{fecha\_hora} & \texttt{TIMESTAMP} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Marca de tiempo exacta del evento. \\ \hline
+\texttt{accion} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'LOGIN', 'ACCESO\_DENEGADO')} & Tipo de operación ejecutada o intentada. \\ \hline
+\texttt{objeto\_consultado} & \texttt{VARCHAR(120)} & \texttt{NOT NULL} & Esquema y nombre de la tabla o vista afectada. \\ \hline
+\end{longtable}
+
+% ==========================================
+% 9. MICROSERVICIO: REPORTES CORPORATIVOS
+% ==========================================
+\subsubsection*{9. Esquema: \texttt{reportes} (Microservicio de Reportes Corporativos)}
+\noindent Este esquema no define tablas base ni secuencias de almacenamiento físico; aloja exclusivamente las vistas consolidadas de solo lectura (\texttt{VIEW}) que integran los fragmentos horizontales de \texttt{inventarios} y \texttt{ventas} junto con los esquemas de \texttt{infraestructura}, \texttt{catalogo}, \texttt{terceros}, \texttt{transporte}, \texttt{compras} e \texttt{identidad}.
+
+% ==========================================
+% 10. ESTRATEGIA DE FRAGMENTACIÓN Y COMPENSACIÓN
+% ==========================================
+\subsection{Diseño de la Estrategia de Distribución, Fragmentación Horizontal y Control de Transacciones}
+
+Para garantizar alta disponibilidad, aislamiento de fallos y baja latencia en las operaciones locales, se aplica una estrategia de \textbf{fragmentación horizontal} sobre los conjuntos transaccionales de mayor volumen y concurrencia. Los catálogos maestros (\texttt{Productos}, \texttt{Categorias}, \texttt{Paises}, \texttt{Sedes}, \texttt{Terceros}) se gestionan bajo un esquema de \textbf{replicación} en todos los nodos para permitir lecturas inmediatas sin penalización de red WAN.
+
+\subsubsection*{1. Topología de Distribución y Cobertura de Nodos}
+La arquitectura física se compone de cuatro nodos operacionales autónomos interconectados, correspondientes a las cuatro sedes de la organización:
+\begin{itemize}
+    \item \textbf{Nodo 1 ($N_1$):} Sede Centro (Bogotá) --- $\texttt{id\_sede} = 1$
+    \item \textbf{Nodo 2 ($N_2$):} Sede Occidente (Cali) --- $\texttt{id\_sede} = 2$
+    \item \textbf{Nodo 3 ($N_3$):} Sede Norte (Barranquilla) --- $\texttt{id\_sede} = 3$
+    \item \textbf{Nodo 4 ($N_4$):} Sede Antioquia (Medellín) --- $\texttt{id\_sede} = 4$
+\end{itemize}
+
+\subsubsection*{2. Conjunto Operacional 1: Inventarios y Ajustes (\texttt{inventarios})}
+Gestiona la existencia física, la reserva activa en almacenes y sus correcciones operativas. Se fragmenta en función de la ubicación física del stock.
+
+\paragraph{A. Fragmentación Horizontal Primaria (FHP) de \texttt{Inventarios}:}
+La tabla \texttt{Inventarios} incluye explícitamente el atributo \texttt{id\_sede} dentro de su clave primaria compuesta. La partición se define mediante una operación de selección ($\sigma$):
+\begin{equation}
+    F_{\text{Inv\_}i} = \sigma_{\texttt{id\_sede} = i}(\text{Inventarios}) \quad \forall i \in \{1, 2, 3, 4\}
+\end{equation}
+\begin{itemize}
+    \item $F_{\text{Inv\_1}} = \sigma_{\texttt{id\_sede} = 1}(\text{Inventarios}) \longrightarrow \text{Instancia local Nodo 1 (Bogotá)}$
+    \item $F_{\text{Inv\_2}} = \sigma_{\texttt{id\_sede} = 2}(\text{Inventarios}) \longrightarrow \text{Instancia local Nodo 2 (Cali)}$
+    \item $F_{\text{Inv\_3}} = \sigma_{\texttt{id\_sede} = 3}(\text{Inventarios}) \longrightarrow \text{Instancia local Nodo 3 (Barranquilla)}$
+    \item $F_{\text{Inv\_4}} = \sigma_{\texttt{id\_sede} = 4}(\text{Inventarios}) \longrightarrow \text{Instancia local Nodo 4 (Medellín)}$
+\end{itemize}
+
+\paragraph{B. Fragmentación Horizontal Primaria (FHP) de \texttt{Ajustes\_Inventario}:}
+Dado que los ajustes son autorizados y aplicados sobre un almacén dependiente de una sede física, la partición utiliza el descriptor directo \texttt{id\_sede} junto con su clave primaria \texttt{UUID}:
+\begin{equation}
+    F_{\text{Ajustes\_}i} = \sigma_{\texttt{id\_sede} = i}(\text{Ajustes\_Inventario}) \quad \forall i \in \{1, 2, 3, 4\} \longrightarrow \text{Nodo } N_i
+\end{equation}
+
+\subsubsection*{3. Conjunto Operacional 2: Pedidos de Venta y Pagos (\texttt{ventas})}
+Procesa la captura de pedidos, el desglose de productos comercializados y las transacciones de pago.
+
+\paragraph{A. Fragmentación Horizontal Primaria (FHP) de \texttt{Pedidos\_Venta}:}
+La cabecera de la orden contiene el atributo \texttt{id\_sede}, que indica la unidad de negocio donde se origina la transacción:
+\begin{equation}
+    F_{\text{Pedidos\_}i} = \sigma_{\texttt{id\_sede} = i}(\text{Pedidos\_Venta}) \quad \forall i \in \{1, 2, 3, 4\}
+\end{equation}
+Cada fragmento $F_{\text{Pedidos\_}i}$ reside en su respectivo nodo $N_i$.
+
+\paragraph{B. Fragmentación Horizontal Derivada (FHD) de \texttt{Detalle\_Pedido} y \texttt{Pagos}:}
+Las tablas subordinadas \texttt{Detalle\_Pedido} y \texttt{Pagos} carecen del atributo \texttt{id\_sede}. Para garantizar la \textit{co-ubicación física de datos} (evitando consultas remotas distribuidas o \textit{cross-node joins} al facturar), se particionan mediante el operador de semi-join ($\ltimes$) respecto al fragmento primario de su cabecera empleando el \texttt{UUID} de \texttt{id\_pedido}:
+\begin{equation}
+    F_{\text{Detalle\_}i} = \text{Detalle\_Pedido} \ltimes_{\texttt{id\_pedido} = \texttt{id\_pedido}} F_{\text{Pedidos\_}i} \quad \forall i \in \{1, 2, 3, 4\} \longrightarrow \text{Nodo } N_i
+\end{equation}
+\begin{equation}
+    F_{\text{Pagos\_}i} = \text{Pagos} \ltimes_{\texttt{id\_pedido} = \texttt{id\_pedido}} F_{\text{Pedidos\_}i} \quad \forall i \in \{1, 2, 3, 4\} \longrightarrow \text{Nodo } N_i
+\end{equation}
+
+\subsubsection*{4. Estrategia de Claves UUIDv7, Cadena de Relación y Redundancia ante Fallos}
+La concurrencia de cuatro nodos autónomos y el desacoplamiento en nueve microservicios exigen mecanismos específicos para prevenir colisiones de llaves y asegurar la consistencia sin bloqueos distribuidos:
+
+\begin{enumerate}
+    \item \textbf{Delimitación entre \texttt{UUID} (UUIDv7) y \texttt{SERIAL}:} 
+    En PostgreSQL, el tipo \texttt{SERIAL} es un entero secuencial autoincremental local que generaría colisiones inmediatas si se emplea en tablas particionadas multi-nodo. Por ello, todas las tablas transaccionales distribuidas (\texttt{pedidos\_venta}, \texttt{pagos}, \texttt{devoluciones}, \texttt{ajustes\_inventario}, \texttt{transferencias}, \texttt{ordenes\_compra}, \texttt{recepciones\_compra}, \texttt{despachos\_transporte}, \texttt{auditoria\_accesos}) y la tabla de historial inmutable (\texttt{direcciones\_cliente}) se definen con tipo nativo \textbf{\texttt{UUID}} bajo el estándar \textbf{UUIDv7} (128 bits ordenados cronológicamente para optimizar índices B-Tree). Las tablas de catálogos maestros centralizados conservan el tipo \texttt{SERIAL}.
+
+    \item \textbf{Coordinación de Cadenas Transaccionales (\texttt{id\_relacion} y \texttt{rechazo}):}
+    Cuando una operación abarca tres microservicios (por ejemplo, \texttt{ventas}, \texttt{inventarios} y \texttt{transporte}), se genera al inicio un único \texttt{id\_relacion} (\texttt{UUID}) compartido y el atributo $\texttt{rechazo} = \texttt{FALSE}$. Además, se aplica una doble barrera de protección:
+    \begin{itemize}
+        \item \textit{Nivel 1 (Reserva en Inventario):} Las unidades comprometidas se suman a \texttt{existencia\_reservada} sin descontar aún la \texttt{existencia\_fisica}, calculando la disponibilidad real como $\texttt{existencia\_fisica} - \texttt{existencia\_reservada}$.
+        \item \textit{Nivel 2 (Bandera de Rollback por Rechazo):} Si cualquiera de los tres microservicios falla (ej. rechazo de pago o falta de vehículo en transporte), la cadena marca $\texttt{rechazo} = \texttt{TRUE}$ en los registros vinculados por \texttt{id\_relacion}, cambia el estado a cancelado/rechazado y libera inmediatamente las unidades de \texttt{existencia\_reservada}.
+    \end{itemize}
+
+    \item \textbf{Restricciones de Integridad y Check Constraints Locales:}
+    Para blindar físicamente cada partición contra inserciones erróneas originadas por fallas de enrutamiento en la capa de microservicios, cada nodo define restricciones a nivel de esquema:
+    \begin{verbatim}
+    -- En el Nodo 2 (Cali):
+    ALTER TABLE ventas.pedidos_venta_sede_2 
+    ADD CONSTRAINT chk_sede_nodo2 CHECK (id_sede = 2);
+    \end{verbatim}
+\end{enumerate}
+
+\subsubsection*{5. Validación Formal de Correctitud}
+El diseño satisface rigurosamente las tres reglas fundamentales de la fragmentación de Özsu y Valduriez:
+
+\begin{itemize}
+    \item \textbf{Completitud:} Dado que el atributo \texttt{id\_sede} tiene una restricción de no nulidad (\texttt{NOT NULL}) y su dominio válido está confinado al conjunto $\{1, 2, 3, 4\}$, la disyunción lógica de los predicados es exhaustiva:
+    \begin{equation}
+        \bigvee_{i=1}^{4} (\texttt{id\_sede} = i) \equiv \text{True} \implies \forall t \in R, \, \exists i \mid t \in F_i
+    \end{equation}
+    Ninguna transacción u operación física queda sin un fragmento asignado.
+
+    \item \textbf{Reconstrucción:} La relación global original puede recomponerse íntegramente sin pérdida de tuplas aplicando el operador de \textbf{Unión Relacional} ($\cup$):
+    \begin{equation}
+        \text{Inventarios} = \bigcup_{i=1}^{4} F_{\text{Inv\_}i}, \quad \text{Pedidos\_Venta} = \bigcup_{i=1}^{4} F_{\text{Pedidos\_}i}
+    \end{equation}
+    El microservicio de \texttt{reportes} utiliza vistas analíticas consolidadas basadas en \texttt{UNION ALL} sobre los cuatro nodos remotos.
+
+    \item \textbf{Disyunción:} Puesto que las condiciones de selección son mutuamente excluyentes ($\texttt{id\_sede} = j \land \texttt{id\_sede} = k \equiv \text{False}$ para todo $j \neq k$) y las claves \texttt{UUID} garantizan unicidad global:
+    \begin{equation}
+        F_j \cap F_k = \emptyset \quad \forall j \neq k
+    \end{equation}
+    Se asegura formalmente la ausencia de tuplas duplicadas entre los nodos del sistema.
+\end{itemize}
+
+% ==========================================
+% 11. MATRIZ DE ROLES Y PRIVILEGIOS
+% ==========================================
+\subsection{Matriz de Roles y Privilegios}
+
+\begin{longtable}{|p{3.6cm}|p{1.7cm}|p{3.6cm}|p{3.6cm}|p{1.7cm}|}
+\hline
+\textbf{Esquema / Microservicio} & \textbf{SELECT (Lectura)} & \textbf{INSERT (Creación)} & \textbf{UPDATE (Modificación)} & \textbf{DELETE (Eliminación)} \\ \hline
+\endhead
+
+% ==========================================
+% ROL 1: ADMINISTRADOR
+% ==========================================
+\multicolumn{5}{|l|}{\textbf{Rol: \texttt{ADMINISTRADOR}}} \\ \hline
+Todos los esquemas (\texttt{infraestructura}, \texttt{catalogo}, \texttt{terceros}, \texttt{transporte}, \texttt{compras}, \texttt{inventarios}, \texttt{ventas}, \texttt{identidad}, \texttt{reportes}) & Sí & Sí & Sí & Sí \\ \hline
+\multicolumn{5}{|p{15.8cm}|}{\textit{Restricción / Alcance funcional:} Control total sobre el DDL y DML de la base de datos, gestión de infraestructura técnica, administración de usuarios y credenciales en \texttt{identidad}, y resolución de contingencias críticas.} \\ \hline
+
+% ==========================================
+% ROL 2: GERENCIA
+% ==========================================
+\multicolumn{5}{|l|}{\textbf{Rol: \texttt{GERENCIA}}} \\ \hline
+\texttt{reportes} & Sí & No & No & No \\ \hline
+\texttt{catalogo} & Sí (solo lectura) & No & No & No \\ \hline
+\texttt{infraestructura} & Sí (solo lectura) & No & No & No \\ \hline
+Demás esquemas operacionales e \texttt{identidad} & No & No & No & No \\ \hline
+\multicolumn{5}{|p{15.8cm}|}{\textit{Restricción / Alcance funcional:} Consumo analítico de alto nivel centrado en vistas consolidadas, márgenes financieros y rotación global de inventarios. Se aísla de esquemas operacionales transaccionales y registros de bajo nivel de identidad.} \\ \hline
+
+% ==========================================
+% ROL 3: AUDITOR
+% ==========================================
+\multicolumn{5}{|l|}{\textbf{Rol: \texttt{AUDITOR}}} \\ \hline
+Todos los esquemas transaccionales (\texttt{infraestructura}, \texttt{catalogo}, \texttt{terceros}, \texttt{transporte}, \texttt{compras}, \texttt{inventarios}, \texttt{ventas}, \texttt{identidad}) & Sí & No & No & No \\ \hline
+\texttt{reportes} & No & No & No & No \\ \hline
+\multicolumn{5}{|p{15.8cm}|}{\textit{Restricción / Alcance funcional:} Trazabilidad y supervisión forense sobre tablas operacionales base. Audita logs de accesos, operaciones fallidas con $\texttt{rechazo} = \texttt{TRUE}$, transacciones coordinadas \texttt{id\_relacion} e inmutabilidad de direcciones sin alterar datos.} \\ \hline
+
+% ==========================================
+% ROL 4: RESPONSABLE_INVENTARIO
+% ==========================================
+\multicolumn{5}{|l|}{\textbf{Rol: \texttt{RESPONSABLE\_INVENTARIO}}} \\ \hline
+\texttt{inventarios} & Sí & Sí (tablas de inventario, transferencias y ajustes) & Sí (tablas de inventario, transferencias y ajustes) & No \\ \hline
+\texttt{infraestructura} & Sí & Sí (solo \texttt{ubicaciones\_almacen}) & Sí (solo \texttt{ubicaciones\_almacen}) & No \\ \hline
+\texttt{catalogo} & Sí (consulta productos) & No & No & No \\ \hline
+\texttt{transporte} & Sí (consulta guías) & No & No & No \\ \hline
+\texttt{compras}, \texttt{ventas}, \texttt{terceros}, \texttt{identidad} & No & No & No & No \\ \hline
+\multicolumn{5}{|p{15.8cm}|}{\textit{Restricción / Alcance funcional:} Custodia de existencias, solicitud/recepción de transferencias interbodega, formalización de mermas/ajustes y administración física de pasillos/estantes (\textit{slotting}). Prohibida la modificación del catálogo para evitar fraudes en la valuación de faltantes.} \\ \hline
+
+% ==========================================
+% ROL 5: RESPONSABLE_COMPRAS
+% ==========================================
+\multicolumn{5}{|l|}{\textbf{Rol: \texttt{RESPONSABLE\_COMPRAS}}} \\ \hline
+\texttt{compras} & Sí & Sí & Sí & No \\ \hline
+\texttt{catalogo} & Sí & Sí (productos y categorías) & Sí (productos y categorías) & No \\ \hline
+\texttt{terceros} & Sí & Sí (solo \texttt{proveedores} y convenios) & Sí (solo \texttt{proveedores} y convenios) & No \\ \hline
+\texttt{infraestructura} & Sí (consulta almacenes) & No & No & No \\ \hline
+\texttt{transporte} & Sí (consulta estado guías) & No & No & No \\ \hline
+\texttt{ventas}, \texttt{inventarios}, \texttt{identidad} & No & No & No & No \\ \hline
+\multicolumn{5}{|p{15.8cm}|}{\textit{Restricción / Alcance funcional:} Aprovisionamiento, gestión técnica del catálogo de artículos, negociación con proveedores y formalización de compras/recepciones. Aislamiento absoluto frente al circuito de clientes y facturación de ventas.} \\ \hline
+
+% ==========================================
+% ROL 6: VENDEDOR
+% ==========================================
+\multicolumn{5}{|l|}{\textbf{Rol: \texttt{VENDEDOR}}} \\ \hline
+\texttt{ventas} & Sí & Sí & Sí (pedidos, pagos y devoluciones) & No \\ \hline
+\texttt{terceros} & Sí & Sí (clientes y nuevas direcciones UUID) & Sí (clientes e inactivación de direcciones) & No \\ \hline
+\texttt{catalogo} & Sí (consulta precios y SKU) & No & No & No \\ \hline
+\texttt{inventarios} & Sí (consulta stock disponible) & No & No & No \\ \hline
+\texttt{transporte} & Sí (rastreo guías y placas) & No & No & No \\ \hline
+\texttt{infraestructura}, \texttt{compras}, \texttt{identidad} & No & No & No & No \\ \hline
+\multicolumn{5}{|p{15.8cm}|}{\textit{Restricción / Alcance funcional:} Captura comercial de pedidos, recaudos y gestión de cartera de clientes. Consulta disponibilidad de stock y guías de transporte para servicio posventa. Bloqueado de modificar inventario manualmente para prevenir descalces de bodega.} \\ \hline
+
+% ==========================================
+% ROL 7: COORDINADOR_TRANSPORTE
+% ==========================================
+\multicolumn{5}{|l|}{\textbf{Rol: \texttt{COORDINADOR\_TRANSPORTE}}} \\ \hline
+\texttt{transporte} & Sí & Sí (vehículos, conductores, empresas, despachos) & Sí (vehículos, conductores, estados de despacho) & No \\ \hline
+\texttt{infraestructura} & Sí (direcciones de sedes) & No & No & No \\ \hline
+\texttt{ventas} & Sí (pedidos para despacho) & No & No & No \\ \hline
+\texttt{compras} & Sí (recepciones en tránsito) & No & No & No \\ \hline
+\texttt{inventarios} & Sí (traslados entre sedes) & No & No & No \\ \hline
+\texttt{catalogo}, \texttt{terceros}, \texttt{identidad} & No & No & No & No \\ \hline
+\multicolumn{5}{|p{15.8cm}|}{\textit{Restricción / Alcance funcional:} Gestión de flota vehicular propia y tercerizada, administración de conductores, expedición de guías de carga y actualización operativa de los estados de tránsito y entrega de mercancía.} \\ \hline
+\end{longtable}
+
+\end{document}

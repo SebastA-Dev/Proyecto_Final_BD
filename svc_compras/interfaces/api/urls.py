@@ -1,0 +1,14 @@
+"""
+Rutas de API REST para Compras y Abastecimiento.
+"""
+from django.urls import path
+from .views import OrdenCompraViewSet, RecepcionCompraViewSet
+
+urlpatterns = [
+    # Órdenes de compra
+    path('ordenes/', OrdenCompraViewSet.as_view({'get': 'list', 'post': 'create'}), name='ordenes-list'),
+    path('ordenes/<str:pk>/', OrdenCompraViewSet.as_view({'get': 'retrieve'}), name='ordenes-detail'),
+
+    # Recepciones
+    path('recepciones/', RecepcionCompraViewSet.as_view({'post': 'create'}), name='recepciones-create'),
+]

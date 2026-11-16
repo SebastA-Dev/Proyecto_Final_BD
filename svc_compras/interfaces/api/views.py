@@ -1,0 +1,154 @@
+"""
+Controladores REST (ViewSets) para Compras y Abastecimiento (IComprasAPI).
+"""
+from rest_framework import status, viewsets
+from rest_framework.response import Response
+
+from ..serializers.compras_serializers import (
+    OrdenCompraSerializer, RecepcionCompraSerializer
+)
+from ...application.services.compras_services import ComprasApplicationService
+from ...application.dtos.compras_dtos import (
+    EmitirOrdenCompraDTO, DetalleOrdenInputDTO,
+    RegistrarRecepcionDTO, DetalleRecepcionInputDTO
+)
+from ...infrastructure.persistence.repositories import (
+    DjangoOrdenCompraRepository, DjangoRecepcionCompraRepository
+)
+from ...domain.exceptions.exceptions import (
+    OrdenCompraNoEncontradaException, RecepcionNoEncontradaException,
+    FechaInvalidaException, ViolacionUnicidadException
+)
+
+def _get_service() -> ComprasApplicationService:
+    return ComprasApplicationService(
+        orden_repo=DjangoOrdenCompraRepository(),
+        recepcion_repo=DjangoRecepcionCompraRepository()
+    )
+
+
+class OrdenCompraViewSet(viewsets.ViewSet):
+    """Endpoints de Emisión y Consulta de Órdenes de Compra."""
+    permission_classes = []
+
+    def list(self, request):
+        repo = DjangoOrdenCompraRepository()
+        ordenes = repo.listar()
+        data = [
+            {
+                "id_orden_compra": o.id_orden_compra,
+                "id_relacion": o.id_relacion,
+                "id_proveedor": o.id_proveedor,
+                "id_almacen_destino": o.id_almacen_destino,
+                "id_empleado": o.id_empleado,
+                "fecha_orden": o.fecha_orden.isoformat(),
+                "fecha_estimada": o.fecha_estimada.isoformat(),
+                "total_orden": o.total_orden,
+                "estado": o.estado.value,
+                "rechazo": o.rechazo
+            }
+            for o in ordenes
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def retrieve(self, request, pk=None):
+        repo = DjangoOrdenCompraRepository()
+        o = repo.buscar_por_id(pk)
+        if not o:
+            return Response({"error": f"Orden de compra '{pk}' no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+
+        detalles = [
+            {
+                "id_producto": d.id_producto,
+                "cantidad_solicitada": d.cantidad_solicitada,
+                "costo_unitario": d.costo_unitario,
+                "subtotal": d.subtotal
+            }
+            for d in o.detalles
+        ]
+        return Response({
+            "id_orden_compra": o.id_orden_compra,
+            "id_relacion": o.id_relacion,
+            "id_proveedor": o.id_proveedor,
+            "id_almacen_destino": o.id_almacen_destino,
+            "id_empleado": o.id_empleado,
+            "fecha_orden": o.fecha_orden.isoformat(),
+            "fecha_estimada": o.fecha_estimada.isoformat(),
+            "total_orden": o.total_orden,
+            "estado": o.estado.value,
+            "rechazo": o.rechazo,
+            "detalles": detalles
+        }, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = OrdenCompraSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            items_dtos = [
+                DetalleOrdenInputDTO(
+                    id_producto=i["id_producto"],
+                    cantidad_solicitada=i["cantidad_solicitada"],
+                    costo_unitario=float(i["costo_unitario"])
+                )
+                for i in serializer.validated_data["items"]
+            ]
+            dto = EmitirOrdenCompraDTO(
+                id_relacion=str(serializer.validated_data["id_relacion"]),
+                id_proveedor=serializer.validated_data["id_proveedor"],
+                id_almacen_destino=serializer.validated_data["id_almacen_destino"],
+                id_empleado=serializer.validated_data["id_empleado"],
+                fecha_estimada=serializer.validated_data["fecha_estimada"].isoformat(),
+                items=items_dtos
+            )
+            res = service.emitir_orden(dto)
+            return Response({
+                "id_orden_compra": res.id_orden_compra,
+                "id_relacion": res.id_relacion,
+                "total_orden": res.total_orden,
+                "estado": res.estado.value,
+                "rechazo": res.rechazo
+            }, status=status.HTTP_201_CREATED)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class RecepcionCompraViewSet(viewsets.ViewSet):
+    """Endpoints de Recepción en Rampa (Coordinador Saga Compras -> Inventarios)."""
+    permission_classes = []
+
+    def create(self, request):
+        serializer = RecepcionCompraSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            items_dtos = [
+                DetalleRecepcionInputDTO(
+                    id_producto=i["id_producto"],
+                    cantidad_recibida=i["cantidad_recibida"]
+                )
+                for i in serializer.validated_data["items"]
+            ]
+            dto = RegistrarRecepcionDTO(
+                id_relacion=str(serializer.validated_data["id_relacion"]),
+                id_orden_compra=str(serializer.validated_data["id_orden_compra"]),
+                id_despacho=str(serializer.validated_data["id_despacho"]),
+                estado=serializer.validated_data["estado"],
+                items=items_dtos
+            )
+            res = service.registrar_recepcion(dto)
+            return Response({
+                "id_recepcion": res.id_recepcion,
+                "id_orden_compra": res.id_orden_compra,
+                "id_relacion": res.id_relacion,
+                "estado": res.estado.value,
+                "rechazo": res.rechazo
+            }, status=status.HTTP_201_CREATED)
+        except OrdenCompraNoEncontradaException as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

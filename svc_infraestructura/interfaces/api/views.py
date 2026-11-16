@@ -1,0 +1,231 @@
+"""
+Controladores REST (ViewSets) para Infraestructura y Sedes.
+"""
+from rest_framework import status, viewsets
+from rest_framework.response import Response
+
+from ..serializers.infraestructura_serializers import (
+    SedeSerializer, HorarioOperacionSerializer,
+    AlmacenSerializer, UbicacionAlmacenSerializer
+)
+from ...application.services.infraestructura_services import InfraestructuraApplicationService
+from ...application.dtos.infraestructura_dtos import (
+    CrearSedeDTO, AsignarHorarioDTO, CrearAlmacenDTO, CrearUbicacionDTO
+)
+from ...infrastructure.persistence.repositories import (
+    DjangoSedeRepository, DjangoHorarioRepository,
+    DjangoAlmacenRepository, DjangoUbicacionRepository
+)
+from ...domain.exceptions.exceptions import (
+    SedeNoEncontradaException, AlmacenNoEncontradoException,
+    ViolacionUnicidadException, HorarioInvalidoException
+)
+
+def _get_service() -> InfraestructuraApplicationService:
+    return InfraestructuraApplicationService(
+        sede_repo=DjangoSedeRepository(),
+        horario_repo=DjangoHorarioRepository(),
+        almacen_repo=DjangoAlmacenRepository(),
+        ubicacion_repo=DjangoUbicacionRepository()
+    )
+
+
+class SedeViewSet(viewsets.ViewSet):
+    """Endpoints de administración de Sedes."""
+    permission_classes = []
+
+    def list(self, request):
+        repo = DjangoSedeRepository()
+        sedes = repo.listar()
+        data = [
+            {
+                "id_sede": s.id_sede,
+                "nombre": s.nombre,
+                "ciudad": s.ciudad,
+                "direccion": s.direccion,
+                "tipo_sede": s.tipo_sede.value,
+                "telefono_contacto": s.telefono_contacto,
+                "estado": s.estado.value
+            }
+            for s in sedes
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def retrieve(self, request, pk=None):
+        repo = DjangoSedeRepository()
+        sede = repo.buscar_por_id(int(pk))
+        if not sede:
+            return Response({"error": f"Sede con ID {pk} no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        return Response({
+            "id_sede": sede.id_sede,
+            "nombre": sede.nombre,
+            "ciudad": sede.ciudad,
+            "direccion": sede.direccion,
+            "tipo_sede": sede.tipo_sede.value,
+            "telefono_contacto": sede.telefono_contacto,
+            "estado": sede.estado.value
+        }, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = SedeSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            dto = CrearSedeDTO(**serializer.validated_data)
+            res = service.crear_sede(dto)
+            return Response(res.__dict__, status=status.HTTP_201_CREATED)
+        except ViolacionUnicidadException as e:
+            return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class HorarioOperacionViewSet(viewsets.ViewSet):
+    """Endpoints de Horarios de Operación."""
+    permission_classes = []
+
+    def list(self, request):
+        sede_id = request.query_params.get("id_sede")
+        if not sede_id:
+            return Response({"error": "Parámetro 'id_sede' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        repo = DjangoHorarioRepository()
+        horarios = repo.listar_por_sede(int(sede_id))
+        data = [
+            {
+                "id_horario": h.id_horario,
+                "id_sede": h.id_sede,
+                "dia_semana": h.dia_semana,
+                "hora_apertura": h.hora_apertura.strftime("%H:%M:%S"),
+                "hora_cierre": h.hora_cierre.strftime("%H:%M:%S"),
+                "permite_recepcion_carga": h.permite_recepcion_carga,
+                "estado": h.estado.value
+            }
+            for h in horarios
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = HorarioOperacionSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            dto = AsignarHorarioDTO(
+                id_sede=serializer.validated_data["id_sede"],
+                dia_semana=serializer.validated_data["dia_semana"],
+                hora_apertura=serializer.validated_data["hora_apertura"].strftime("%H:%M:%S"),
+                hora_cierre=serializer.validated_data["hora_cierre"].strftime("%H:%M:%S"),
+                permite_recepcion_carga=serializer.validated_data.get("permite_recepcion_carga", True)
+            )
+            res = service.asignar_horario(dto)
+            return Response({
+                "id_horario": res.id_horario,
+                "id_sede": res.id_sede,
+                "dia_semana": res.dia_semana,
+                "hora_apertura": res.hora_apertura.strftime("%H:%M:%S"),
+                "hora_cierre": res.hora_cierre.strftime("%H:%M:%S"),
+                "permite_recepcion_carga": res.permite_recepcion_carga,
+                "estado": res.estado.value
+            }, status=status.HTTP_201_CREATED)
+        except SedeNoEncontradaException as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+        except ViolacionUnicidadException as e:
+            return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class AlmacenViewSet(viewsets.ViewSet):
+    """Endpoints de administración de Almacenes."""
+    permission_classes = []
+
+    def list(self, request):
+        sede_id = request.query_params.get("id_sede")
+        repo = DjangoAlmacenRepository()
+        if sede_id:
+            almacenes = repo.listar_por_sede(int(sede_id))
+        else:
+            almacenes = [repo._to_entity(m) for m in repo.buscar_por_id.__self__ if hasattr(repo, '_to_entity')]
+        data = [
+            {
+                "id_almacen": a.id_almacen,
+                "id_sede": a.id_sede,
+                "nombre": a.nombre,
+                "tipo_almacen": a.tipo_almacen.value,
+                "area_metros_cuadrados": a.area_metros_cuadrados,
+                "estado": a.estado.value
+            }
+            for a in almacenes
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = AlmacenSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            dto = CrearAlmacenDTO(
+                id_sede=serializer.validated_data["id_sede"],
+                nombre=serializer.validated_data["nombre"],
+                tipo_almacen=serializer.validated_data["tipo_almacen"],
+                area_metros_cuadrados=float(serializer.validated_data["area_metros_cuadrados"])
+            )
+            res = service.crear_almacen(dto)
+            return Response(res.__dict__, status=status.HTTP_201_CREATED)
+        except SedeNoEncontradaException as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+        except ViolacionUnicidadException as e:
+            return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class UbicacionAlmacenViewSet(viewsets.ViewSet):
+    """Endpoints de Slotting y Ubicaciones en Almacén."""
+    permission_classes = []
+
+    def list(self, request):
+        almacen_id = request.query_params.get("id_almacen")
+        if not almacen_id:
+            return Response({"error": "Parámetro 'id_almacen' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        repo = DjangoUbicacionRepository()
+        ubicaciones = repo.listar_por_almacen(int(almacen_id))
+        data = [
+            {
+                "id_ubicacion": u.id_ubicacion,
+                "id_almacen": u.id_almacen,
+                "codigo_pasillo_estante": u.codigo_pasillo_estante,
+                "tipo_zona": u.tipo_zona.value,
+                "capacidad_maxima_volumen": u.capacidad_maxima_volumen,
+                "estado": u.estado.value
+            }
+            for u in ubicaciones
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = UbicacionAlmacenSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            dto = CrearUbicacionDTO(
+                id_almacen=serializer.validated_data["id_almacen"],
+                codigo_pasillo_estante=serializer.validated_data["codigo_pasillo_estante"],
+                tipo_zona=serializer.validated_data["tipo_zona"],
+                capacidad_maxima_volumen=float(serializer.validated_data["capacidad_maxima_volumen"])
+            )
+            res = service.crear_ubicacion(dto)
+            return Response(res.__dict__, status=status.HTTP_201_CREATED)
+        except AlmacenNoEncontradoException as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+        except ViolacionUnicidadException as e:
+            return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

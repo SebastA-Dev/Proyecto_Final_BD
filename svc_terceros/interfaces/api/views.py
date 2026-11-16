@@ -1,0 +1,343 @@
+"""
+Controladores REST (ViewSets) para Gestión de Terceros (ITercerosAPI).
+"""
+from rest_framework import status, viewsets
+from rest_framework.response import Response
+
+from ..serializers.terceros_serializers import (
+    ProveedorSerializer, ProductoProveedorSerializer,
+    SegmentoClienteSerializer, ClienteSerializer, DireccionClienteSerializer
+)
+from ...application.services.terceros_services import TercerosApplicationService
+from ...application.dtos.terceros_dtos import (
+    RegistrarProveedorDTO, AsociarProductoProveedorDTO,
+    CrearSegmentoDTO, RegistrarClienteDTO, DatosInternacionalesDTO, RegistrarDireccionDTO
+)
+from ...infrastructure.persistence.repositories import (
+    DjangoProveedorRepository, DjangoProductoProveedorRepository,
+    DjangoSegmentoClienteRepository, DjangoClienteRepository,
+    DjangoDireccionClienteRepository
+)
+from ...domain.exceptions.exceptions import (
+    ProveedorNoEncontradoException, ClienteNoEncontradoException,
+    SegmentoNoEncontradoException, ViolacionUnicidadException
+)
+
+def _get_service() -> TercerosApplicationService:
+    return TercerosApplicationService(
+        proveedor_repo=DjangoProveedorRepository(),
+        prod_prov_repo=DjangoProductoProveedorRepository(),
+        segmento_repo=DjangoSegmentoClienteRepository(),
+        cliente_repo=DjangoClienteRepository(),
+        direccion_repo=DjangoDireccionClienteRepository()
+    )
+
+
+class ProveedorViewSet(viewsets.ViewSet):
+    """Endpoints de administración de Proveedores."""
+    permission_classes = []
+
+    def list(self, request):
+        repo = DjangoProveedorRepository()
+        proveedores = repo.listar()
+        data = [
+            {
+                "id_proveedor": p.id_proveedor,
+                "identificacion": p.identificacion,
+                "razon_social": p.razon_social,
+                "id_pais": p.id_pais,
+                "ciudad": p.ciudad,
+                "correo": p.correo,
+                "telefono": p.telefono,
+                "estado": p.estado.value
+            }
+            for p in proveedores
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = ProveedorSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            dto = RegistrarProveedorDTO(**serializer.validated_data)
+            res = service.registrar_proveedor(dto)
+            return Response({
+                "id_proveedor": res.id_proveedor,
+                "identificacion": res.identificacion,
+                "razon_social": res.razon_social,
+                "id_pais": res.id_pais,
+                "ciudad": res.ciudad,
+                "correo": res.correo,
+                "telefono": res.telefono,
+                "estado": res.estado.value
+            }, status=status.HTTP_201_CREATED)
+        except ViolacionUnicidadException as e:
+            return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ProductoProveedorViewSet(viewsets.ViewSet):
+    """Endpoints de Catálogo Cruzado Producto-Proveedor."""
+    permission_classes = []
+
+    def list(self, request):
+        prov_id = request.query_params.get("id_proveedor")
+        if not prov_id:
+            return Response({"error": "Parámetro 'id_proveedor' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        repo = DjangoProductoProveedorRepository()
+        items = repo.listar_por_proveedor(int(prov_id))
+        data = [
+            {
+                "id_producto": i.id_producto,
+                "id_proveedor": i.id_proveedor,
+                "costo_referencia": i.costo_referencia,
+                "plazo_entrega_dias": i.plazo_entrega_dias,
+                "estado": i.estado.value
+            }
+            for i in items
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = ProductoProveedorSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            dto = AsociarProductoProveedorDTO(
+                id_producto=serializer.validated_data["id_producto"],
+                id_proveedor=serializer.validated_data["id_proveedor"],
+                costo_referencia=float(serializer.validated_data["costo_referencia"]),
+                plazo_entrega_dias=serializer.validated_data["plazo_entrega_dias"]
+            )
+            res = service.asociar_producto_proveedor(dto)
+            return Response({
+                "id_producto": res.id_producto,
+                "id_proveedor": res.id_proveedor,
+                "costo_referencia": res.costo_referencia,
+                "plazo_entrega_dias": res.plazo_entrega_dias,
+                "estado": res.estado.value
+            }, status=status.HTTP_201_CREATED)
+        except ProveedorNoEncontradoException as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class SegmentoClienteViewSet(viewsets.ViewSet):
+    """Endpoints de Segmentos de Clientes."""
+    permission_classes = []
+
+    def list(self, request):
+        repo = DjangoSegmentoClienteRepository()
+        segmentos = repo.listar()
+        data = [
+            {
+                "id_segmento": s.id_segmento,
+                "nombre_segmento": s.nombre_segmento.value,
+                "porcentaje_descuento_base": s.porcentaje_descuento_base,
+                "dias_plazo_maximo": s.dias_plazo_maximo,
+                "estado": s.estado.value
+            }
+            for s in segmentos
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = SegmentoClienteSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            dto = CrearSegmentoDTO(
+                nombre_segmento=serializer.validated_data["nombre_segmento"],
+                porcentaje_descuento_base=float(serializer.validated_data["porcentaje_descuento_base"]),
+                dias_plazo_maximo=serializer.validated_data["dias_plazo_maximo"]
+            )
+            res = service.crear_segmento(dto)
+            return Response({
+                "id_segmento": res.id_segmento,
+                "nombre_segmento": res.nombre_segmento.value,
+                "porcentaje_descuento_base": res.porcentaje_descuento_base,
+                "dias_plazo_maximo": res.dias_plazo_maximo,
+                "estado": res.estado.value
+            }, status=status.HTTP_201_CREATED)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class ClienteViewSet(viewsets.ViewSet):
+    """Endpoints de Clientes (Nacionales e Internacionales)."""
+    permission_classes = []
+
+    def list(self, request):
+        repo = DjangoClienteRepository()
+        clientes = repo.listar()
+        data = []
+        for c in clientes:
+            item = {
+                "id_cliente": c.id_cliente,
+                "id_segmento": c.id_segmento,
+                "tipo_documento": c.tipo_documento.value,
+                "num_documento": c.num_documento,
+                "nombre_completo": c.nombre_completo,
+                "correo": c.correo,
+                "telefono": c.telefono,
+                "ambito_cliente": c.ambito_cliente.value,
+                "cupo_credito": c.cupo_credito,
+                "estado": c.estado.value
+            }
+            if c.datos_internacionales:
+                item["datos_internacionales"] = {
+                    "id_pais_residencia": c.datos_internacionales.id_pais_residencia,
+                    "codigo_tax_id": c.datos_internacionales.codigo_tax_id,
+                    "incoterm_habitual": c.datos_internacionales.incoterm_habitual.value,
+                    "exento_impuestos": c.datos_internacionales.exento_impuestos
+                }
+            data.append(item)
+        return Response(data, status=status.HTTP_200_OK)
+
+    def retrieve(self, request, pk=None):
+        repo = DjangoClienteRepository()
+        cliente = repo.buscar_por_id(int(pk))
+        if not cliente:
+            return Response({"error": f"Cliente con ID {pk} no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+
+        data = {
+            "id_cliente": cliente.id_cliente,
+            "id_segmento": cliente.id_segmento,
+            "tipo_documento": cliente.tipo_documento.value,
+            "num_documento": cliente.num_documento,
+            "nombre_completo": cliente.nombre_completo,
+            "correo": cliente.correo,
+            "telefono": cliente.telefono,
+            "ambito_cliente": cliente.ambito_cliente.value,
+            "cupo_credito": cliente.cupo_credito,
+            "estado": cliente.estado.value
+        }
+        if cliente.datos_internacionales:
+            data["datos_internacionales"] = {
+                "id_pais_residencia": cliente.datos_internacionales.id_pais_residencia,
+                "codigo_tax_id": cliente.datos_internacionales.codigo_tax_id,
+                "incoterm_habitual": cliente.datos_internacionales.incoterm_habitual.value,
+                "exento_impuestos": cliente.datos_internacionales.exento_impuestos
+            }
+        return Response(data, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = ClienteSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            inter_dto = None
+            raw_inter = serializer.validated_data.get("datos_internacionales")
+            if raw_inter:
+                inter_dto = DatosInternacionalesDTO(
+                    id_pais_residencia=raw_inter["id_pais_residencia"],
+                    codigo_tax_id=raw_inter["codigo_tax_id"],
+                    incoterm_habitual=raw_inter["incoterm_habitual"],
+                    exento_impuestos=raw_inter.get("exento_impuestos", True)
+                )
+
+            dto = RegistrarClienteDTO(
+                id_segmento=serializer.validated_data["id_segmento"],
+                tipo_documento=serializer.validated_data["tipo_documento"],
+                num_documento=serializer.validated_data["num_documento"],
+                nombre_completo=serializer.validated_data["nombre_completo"],
+                correo=serializer.validated_data["correo"],
+                telefono=serializer.validated_data["telefono"],
+                ambito_cliente=serializer.validated_data["ambito_cliente"],
+                cupo_credito=float(serializer.validated_data.get("cupo_credito", 0.0)),
+                datos_internacionales=inter_dto
+            )
+            res = service.registrar_cliente(dto)
+            data = {
+                "id_cliente": res.id_cliente,
+                "id_segmento": res.id_segmento,
+                "tipo_documento": res.tipo_documento.value,
+                "num_documento": res.num_documento,
+                "nombre_completo": res.nombre_completo,
+                "correo": res.correo,
+                "telefono": res.telefono,
+                "ambito_cliente": res.ambito_cliente.value,
+                "cupo_credito": res.cupo_credito,
+                "estado": res.estado.value
+            }
+            if res.datos_internacionales:
+                data["datos_internacionales"] = {
+                    "id_pais_residencia": res.datos_internacionales.id_pais_residencia,
+                    "codigo_tax_id": res.datos_internacionales.codigo_tax_id,
+                    "incoterm_habitual": res.datos_internacionales.incoterm_habitual.value,
+                    "exento_impuestos": res.datos_internacionales.exento_impuestos
+                }
+            return Response(data, status=status.HTTP_201_CREATED)
+        except SegmentoNoEncontradoException as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+        except ViolacionUnicidadException as e:
+            return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class DireccionClienteViewSet(viewsets.ViewSet):
+    """Endpoints de libreta de direcciones inmutable (UUIDv7)."""
+    permission_classes = []
+
+    def list(self, request):
+        cli_id = request.query_params.get("id_cliente")
+        if not cli_id:
+            return Response({"error": "Parámetro 'id_cliente' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        repo = DjangoDireccionClienteRepository()
+        direcciones = repo.listar_por_cliente(int(cli_id))
+        data = [
+            {
+                "id_direccion": d.id_direccion,
+                "id_cliente": d.id_cliente,
+                "ciudad": d.ciudad,
+                "direccion_entrega": d.direccion_entrega,
+                "nombre_sucursal": d.nombre_sucursal,
+                "es_principal": d.es_principal,
+                "fecha_registro": d.fecha_registro.isoformat(),
+                "estado": d.estado.value
+            }
+            for d in direcciones
+        ]
+        return Response(data, status=status.HTTP_200_OK)
+
+    def create(self, request):
+        serializer = DireccionClienteSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        service = _get_service()
+        try:
+            dto = RegistrarDireccionDTO(
+                id_cliente=serializer.validated_data["id_cliente"],
+                ciudad=serializer.validated_data["ciudad"],
+                direccion_entrega=serializer.validated_data["direccion_entrega"],
+                nombre_sucursal=serializer.validated_data["nombre_sucursal"],
+                es_principal=serializer.validated_data.get("es_principal", False)
+            )
+            res = service.registrar_direccion(dto)
+            return Response({
+                "id_direccion": res.id_direccion,
+                "id_cliente": res.id_cliente,
+                "ciudad": res.ciudad,
+                "direccion_entrega": res.direccion_entrega,
+                "nombre_sucursal": res.nombre_sucursal,
+                "es_principal": res.es_principal,
+                "fecha_registro": res.fecha_registro.isoformat(),
+                "estado": res.estado.value
+            }, status=status.HTTP_201_CREATED)
+        except ClienteNoEncontradoException as e:
+            return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
+        except ValueError as e:
+            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
