@@ -1,0 +1,23 @@
+# Variables de entorno locales (NUNCA subir al repositorio)
+.env
+.env.local
+.env.*.local
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Django / SQLite local
+*.sqlite3
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

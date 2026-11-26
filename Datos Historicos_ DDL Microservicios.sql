@@ -22,42 +22,42 @@ SET search_path TO public, extensions;
 
 CREATE OR REPLACE FUNCTION public.dblink_conn_infraestructura()
 RETURNS text AS $$
-    SELECT $$host=db.bmczssqghdhbdgljqrmi.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$$;
+    SELECT $$host=db.<PROJECT_REF_INFRAESTRUCTURA>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$$;
 $$ LANGUAGE SQL IMMUTABLE;
 
 CREATE OR REPLACE FUNCTION public.dblink_conn_catalogo()
 RETURNS text AS $$
-    SELECT $$host=db.vpevdalmgboggmedflfa.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$$;
+    SELECT $$host=db.<PROJECT_REF_CATALOGO>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$$;
 $$ LANGUAGE SQL IMMUTABLE;
 
 CREATE OR REPLACE FUNCTION public.dblink_conn_terceros()
 RETURNS text AS $$
-    SELECT $$host=db.yjhcazrggoggxbfxeyur.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$$;
+    SELECT $$host=db.<PROJECT_REF_TERCEROS>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$$;
 $$ LANGUAGE SQL IMMUTABLE;
 
 CREATE OR REPLACE FUNCTION public.dblink_conn_transporte()
 RETURNS text AS $$
-    SELECT $$host=db.iyfbwiglguhhalxqruoi.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$$;
+    SELECT $$host=db.<PROJECT_REF_TRANSPORTE>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$$;
 $$ LANGUAGE SQL IMMUTABLE;
 
 CREATE OR REPLACE FUNCTION public.dblink_conn_compras()
 RETURNS text AS $$
-    SELECT $$host=db.meeteiojviaikxituqcj.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$$;
+    SELECT $$host=db.<PROJECT_REF_COMPRAS>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$$;
 $$ LANGUAGE SQL IMMUTABLE;
 
 CREATE OR REPLACE FUNCTION public.dblink_conn_inventarios()
 RETURNS text AS $$
-    SELECT $$host=db.fohderjgkhwytgqkossg.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$$;
+    SELECT $$host=db.<PROJECT_REF_INVENTARIOS>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$$;
 $$ LANGUAGE SQL IMMUTABLE;
 
 CREATE OR REPLACE FUNCTION public.dblink_conn_ventas()
 RETURNS text AS $$
-    SELECT $$host=db.ijxqrhcvitukgepnoabd.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$$;
+    SELECT $$host=db.<PROJECT_REF_VENTAS>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$$;
 $$ LANGUAGE SQL IMMUTABLE;
 
 CREATE OR REPLACE FUNCTION public.dblink_conn_identidad()
 RETURNS text AS $$
-    SELECT $$host=db.lyqrfovkwehdruzarohg.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$$;
+    SELECT $$host=db.<PROJECT_REF_IDENTIDAD>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$$;
 $$ LANGUAGE SQL IMMUTABLE;
 
 
@@ -256,7 +256,7 @@ SELECT dblink_exec(
     WITH sedes_remotas AS (
         SELECT id_sede
         FROM dblink(
-            $conn_inf$host=db.bmczssqghdhbdgljqrmi.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_inf$,
+            $conn_inf$host=db.<PROJECT_REF_INFRAESTRUCTURA>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_inf$,
             'SELECT id_sede FROM infraestructura.sedes'
         ) AS s(id_sede INT)
     ),
@@ -334,7 +334,7 @@ SELECT dblink_exec(
     WITH paises_remotos AS (
         SELECT id_pais
         FROM dblink(
-            $conn_cat1$host=db.vpevdalmgboggmedflfa.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_cat1$,
+            $conn_cat1$host=db.<PROJECT_REF_CATALOGO>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_cat1$,
             'SELECT id_pais FROM catalogo.paises'
         ) AS p(id_pais INT)
     ),
@@ -363,7 +363,7 @@ SELECT dblink_exec(
            CASE p.id_categoria WHEN 1 THEN 1 WHEN 2 THEN 2 WHEN 3 THEN 3 WHEN 4 THEN 4 ELSE 5 END,
            ROUND(p.precio_lista * 0.65, 2), 5, 'ACTIVO'
     FROM dblink(
-        $conn_cat2$host=db.vpevdalmgboggmedflfa.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_cat2$,
+        $conn_cat2$host=db.<PROJECT_REF_CATALOGO>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_cat2$,
         'SELECT id_producto, id_categoria, precio_lista, origen_comercial::text FROM catalogo.productos'
     ) AS p(id_producto INT, id_categoria INT, precio_lista NUMERIC(12,2), origen_comercial TEXT)
     ON CONFLICT (id_producto, id_proveedor) DO NOTHING;
@@ -373,7 +373,7 @@ SELECT dblink_exec(
            CASE p.id_categoria WHEN 1 THEN 6 WHEN 2 THEN 7 WHEN 3 THEN 8 WHEN 4 THEN 9 ELSE 10 END,
            ROUND(p.precio_lista * 0.52, 2), 30, 'ACTIVO'
     FROM dblink(
-        $conn_cat3$host=db.vpevdalmgboggmedflfa.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_cat3$,
+        $conn_cat3$host=db.<PROJECT_REF_CATALOGO>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_cat3$,
         'SELECT id_producto, id_categoria, precio_lista, origen_comercial::text FROM catalogo.productos'
     ) AS p(id_producto INT, id_categoria INT, precio_lista NUMERIC(12,2), origen_comercial TEXT)
     WHERE p.origen_comercial = 'IMPORTADO'
@@ -397,7 +397,7 @@ SELECT dblink_exec(
     WITH paises_remotos AS (
         SELECT id_pais
         FROM dblink(
-            $conn_cat4$host=db.vpevdalmgboggmedflfa.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_cat4$,
+            $conn_cat4$host=db.<PROJECT_REF_CATALOGO>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_cat4$,
             'SELECT id_pais FROM catalogo.paises'
         ) AS p(id_pais INT)
     )
@@ -547,7 +547,7 @@ SELECT dblink_exec(
     WITH almacenes_remotos AS (
         SELECT id_sede, id_almacen
         FROM dblink(
-            $conn_inf_inv$host=db.bmczssqghdhbdgljqrmi.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_inf_inv$,
+            $conn_inf_inv$host=db.<PROJECT_REF_INFRAESTRUCTURA>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_inf_inv$,
             'SELECT id_sede, id_almacen FROM infraestructura.almacenes'
         ) AS a(id_sede INT, id_almacen INT)
     )
@@ -599,7 +599,7 @@ SELECT dblink_exec(
            CASE WHEN i = 21 THEN TRUE ELSE FALSE END
     FROM generate_series(1, 25) AS i
     JOIN dblink(
-        $conn_trp_inv$host=db.iyfbwiglguhhalxqruoi.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_trp_inv$,
+        $conn_trp_inv$host=db.<PROJECT_REF_TRANSPORTE>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_trp_inv$,
         $q_trf$SELECT id_relacion, id_despacho FROM transporte.despachos_transporte WHERE tipo_operacion = 'TRANSFERENCIA_SEDE'$q_trf$
     ) AS dsp(id_relacion UUID, id_despacho UUID)
       ON dsp.id_relacion = ('018f0000-000a-7000-8000-' || LPAD(TO_HEX(300 + i), 12, '0'))::uuid
@@ -674,7 +674,7 @@ SELECT dblink_exec(
     JOIN compras.ordenes_compra o
       ON o.id_orden_compra = ('018f0000-0003-7000-8000-' || LPAD(TO_HEX(i), 12, '0'))::uuid
     JOIN dblink(
-        $conn_cat_cmp$host=db.vpevdalmgboggmedflfa.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_cat_cmp$,
+        $conn_cat_cmp$host=db.<PROJECT_REF_CATALOGO>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_cat_cmp$,
         'SELECT id_producto, precio_lista FROM catalogo.productos'
     ) AS p(id_producto INT, precio_lista NUMERIC(12,2))
       ON p.id_producto = (((i * 3) % 75) + 1)
@@ -693,7 +693,7 @@ SELECT dblink_exec(
     JOIN compras.ordenes_compra o
       ON o.id_orden_compra = ('018f0000-0003-7000-8000-' || LPAD(TO_HEX(i), 12, '0'))::uuid
     JOIN dblink(
-        $conn_trp_cmp$host=db.iyfbwiglguhhalxqruoi.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_trp_cmp$,
+        $conn_trp_cmp$host=db.<PROJECT_REF_TRANSPORTE>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_trp_cmp$,
         $q_cmp$SELECT id_relacion, id_despacho FROM transporte.despachos_transporte WHERE tipo_operacion = 'RECEPCION_COMPRA'$q_cmp$
     ) AS dsp(id_relacion UUID, id_despacho UUID)
       ON dsp.id_relacion = ('018f0000-000a-7000-8000-' || LPAD(TO_HEX(100 + i), 12, '0'))::uuid
@@ -741,14 +741,14 @@ SELECT dblink_exec(
     WITH dirs_principales AS (
         SELECT id_cliente, id_direccion
         FROM dblink(
-            $conn_ter_vta$host=db.yjhcazrggoggxbfxeyur.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_ter_vta$,
+            $conn_ter_vta$host=db.<PROJECT_REF_TERCEROS>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_ter_vta$,
             'SELECT id_cliente, id_direccion FROM terceros.direcciones_cliente WHERE es_principal = TRUE'
         ) AS dir(id_cliente INT, id_direccion UUID)
     ),
     despachos_ventas AS (
         SELECT id_relacion, id_despacho
         FROM dblink(
-            $conn_trp_vta$host=db.iyfbwiglguhhalxqruoi.supabase.co port=5432 dbname=postgres user=postgres password='2k26Animogok.' sslmode=require$conn_trp_vta$,
+            $conn_trp_vta$host=db.<PROJECT_REF_TRANSPORTE>.supabase.co port=5432 dbname=postgres user=postgres password='<DB_PASSWORD>' sslmode=require$conn_trp_vta$,
             $q_vta$SELECT id_relacion, id_despacho FROM transporte.despachos_transporte WHERE tipo_operacion = 'DESPACHO_VENTA'$q_vta$
         ) AS dsp(id_relacion UUID, id_despacho UUID)
     )

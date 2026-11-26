@@ -8,11 +8,11 @@ services:
     container_name: local-infraestructura
     restart: unless-stopped
     ports:
-      - "8001:8001"
+      - "${PORT_INFRAESTRUCTURA:-8001}:${PORT_INFRAESTRUCTURA:-8001}"
     environment:
-      - PORT=8001
+      - PORT=${PORT_INFRAESTRUCTURA:-8001}
       - SCHEMA_NAME=infraestructura
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.bmczssqghdhbdgljqrmi.supabase.co:5432/postgres?sslmode=require
+      - DATABASE_URL=${INFRAESTRUCTURA_DB_URL}
     networks:
       - red-microservicios
 
@@ -25,11 +25,11 @@ services:
     container_name: local-catalogo
     restart: unless-stopped
     ports:
-      - "8002:8002"
+      - "${PORT_CATALOGO:-8002}:${PORT_CATALOGO:-8002}"
     environment:
-      - PORT=8002
+      - PORT=${PORT_CATALOGO:-8002}
       - SCHEMA_NAME=catalogo
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.vpevdalmgboggmedflfa.supabase.co:5432/postgres?sslmode=require
+      - DATABASE_URL=${CATALOGO_DB_URL}
     networks:
       - red-microservicios
 
@@ -42,12 +42,12 @@ services:
     container_name: local-terceros
     restart: unless-stopped
     ports:
-      - "8003:8003"
+      - "${PORT_TERCEROS:-8003}:${PORT_TERCEROS:-8003}"
     environment:
-      - PORT=8003
+      - PORT=${PORT_TERCEROS:-8003}
       - SCHEMA_NAME=terceros
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.yjhcazrggoggxbfxeyur.supabase.co:5432/postgres?sslmode=require
-      - CATALOGO_SERVICE_URL=http://catalogo:8002
+      - DATABASE_URL=${TERCEROS_DB_URL}
+      - CATALOGO_SERVICE_URL=http://catalogo:${PORT_CATALOGO:-8002}
     networks:
       - red-microservicios
 
@@ -60,11 +60,11 @@ services:
     container_name: local-transporte
     restart: unless-stopped
     ports:
-      - "8004:8004"
+      - "${PORT_TRANSPORTE:-8004}:${PORT_TRANSPORTE:-8004}"
     environment:
-      - PORT=8004
+      - PORT=${PORT_TRANSPORTE:-8004}
       - SCHEMA_NAME=transporte
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.iyfbwiglguhhalxqruoi.supabase.co:5432/postgres?sslmode=require
+      - DATABASE_URL=${TRANSPORTE_DB_URL}
     networks:
       - red-microservicios
 
@@ -77,14 +77,14 @@ services:
     container_name: local-compras
     restart: unless-stopped
     ports:
-      - "8005:8005"
+      - "${PORT_COMPRAS:-8005}:${PORT_COMPRAS:-8005}"
     environment:
-      - PORT=8005
+      - PORT=${PORT_COMPRAS:-8005}
       - SCHEMA_NAME=compras
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.meeteiojviaikxituqcj.supabase.co:5432/postgres?sslmode=require
-      - INVENTARIOS_SERVICE_URL=http://inventarios:8006
-      - TRANSPORTE_SERVICE_URL=http://transporte:8004
-      - TERCEROS_SERVICE_URL=http://terceros:8003
+      - DATABASE_URL=${COMPRAS_DB_URL}
+      - INVENTARIOS_SERVICE_URL=http://inventarios:${PORT_INVENTARIOS:-8006}
+      - TRANSPORTE_SERVICE_URL=http://transporte:${PORT_TRANSPORTE:-8004}
+      - TERCEROS_SERVICE_URL=http://terceros:${PORT_TERCEROS:-8003}
     networks:
       - red-microservicios
 
@@ -97,13 +97,13 @@ services:
     container_name: local-inventarios
     restart: unless-stopped
     ports:
-      - "8006:8006"
+      - "${PORT_INVENTARIOS:-8006}:${PORT_INVENTARIOS:-8006}"
     environment:
-      - PORT=8006
+      - PORT=${PORT_INVENTARIOS:-8006}
       - SCHEMA_NAME=inventarios
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.fohderjgkhwytgqkossg.supabase.co:5432/postgres?sslmode=require
-      - TRANSPORTE_SERVICE_URL=http://transporte:8004
-      - INFRAESTRUCTURA_SERVICE_URL=http://infraestructura:8001
+      - DATABASE_URL=${INVENTARIOS_DB_URL}
+      - TRANSPORTE_SERVICE_URL=http://transporte:${PORT_TRANSPORTE:-8004}
+      - INFRAESTRUCTURA_SERVICE_URL=http://infraestructura:${PORT_INFRAESTRUCTURA:-8001}
     networks:
       - red-microservicios
 
@@ -116,14 +116,14 @@ services:
     container_name: local-ventas
     restart: unless-stopped
     ports:
-      - "8007:8007"
+      - "${PORT_VENTAS:-8007}:${PORT_VENTAS:-8007}"
     environment:
-      - PORT=8007
+      - PORT=${PORT_VENTAS:-8007}
       - SCHEMA_NAME=ventas
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.ijxqrhcvitukgepnoabd.supabase.co:5432/postgres?sslmode=require
-      - INVENTARIOS_SERVICE_URL=http://inventarios:8006
-      - TRANSPORTE_SERVICE_URL=http://transporte:8004
-      - TERCEROS_SERVICE_URL=http://terceros:8003
+      - DATABASE_URL=${VENTAS_DB_URL}
+      - INVENTARIOS_SERVICE_URL=http://inventarios:${PORT_INVENTARIOS:-8006}
+      - TRANSPORTE_SERVICE_URL=http://transporte:${PORT_TRANSPORTE:-8004}
+      - TERCEROS_SERVICE_URL=http://terceros:${PORT_TERCEROS:-8003}
     networks:
       - red-microservicios
 
@@ -136,12 +136,12 @@ services:
     container_name: local-identidad
     restart: unless-stopped
     ports:
-      - "8008:8008"
+      - "${PORT_IDENTIDAD:-8008}:${PORT_IDENTIDAD:-8008}"
     environment:
-      - PORT=8008
+      - PORT=${PORT_IDENTIDAD:-8008}
       - SCHEMA_NAME=identidad
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.lyqrfovkwehdruzarohg.supabase.co:5432/postgres?sslmode=require
-      - INFRAESTRUCTURA_SERVICE_URL=http://infraestructura:8001
+      - DATABASE_URL=${IDENTIDAD_DB_URL}
+      - INFRAESTRUCTURA_SERVICE_URL=http://infraestructura:${PORT_INFRAESTRUCTURA:-8001}
     networks:
       - red-microservicios
 
@@ -154,19 +154,19 @@ services:
     container_name: local-reportes
     restart: unless-stopped
     ports:
-      - "8009:8009"
+      - "${PORT_REPORTES:-8009}:${PORT_REPORTES:-8009}"
     environment:
-      - PORT=8009
+      - PORT=${PORT_REPORTES:-8009}
       - SCHEMA_NAME=reportes
-      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.onawecjabxmbiagdytqw.supabase.co:5432/postgres?sslmode=require
-      - INFRAESTRUCTURA_DB_URL=postgresql://postgres:2k26Animogok.@db.bmczssqghdhbdgljqrmi.supabase.co:5432/postgres?sslmode=require
-      - CATALOGO_DB_URL=postgresql://postgres:2k26Animogok.@db.vpevdalmgboggmedflfa.supabase.co:5432/postgres?sslmode=require
-      - TERCEROS_DB_URL=postgresql://postgres:2k26Animogok.@db.yjhcazrggoggxbfxeyur.supabase.co:5432/postgres?sslmode=require
-      - TRANSPORTE_DB_URL=postgresql://postgres:2k26Animogok.@db.iyfbwiglguhhalxqruoi.supabase.co:5432/postgres?sslmode=require
-      - COMPRAS_DB_URL=postgresql://postgres:2k26Animogok.@db.meeteiojviaikxituqcj.supabase.co:5432/postgres?sslmode=require
-      - INVENTARIOS_DB_URL=postgresql://postgres:2k26Animogok.@db.fohderjgkhwytgqkossg.supabase.co:5432/postgres?sslmode=require
-      - VENTAS_DB_URL=postgresql://postgres:2k26Animogok.@db.ijxqrhcvitukgepnoabd.supabase.co:5432/postgres?sslmode=require
-      - IDENTIDAD_DB_URL=postgresql://postgres:2k26Animogok.@db.lyqrfovkwehdruzarohg.supabase.co:5432/postgres?sslmode=require
+      - DATABASE_URL=${REPORTES_DB_URL}
+      - INFRAESTRUCTURA_DB_URL=${INFRAESTRUCTURA_DB_URL}
+      - CATALOGO_DB_URL=${CATALOGO_DB_URL}
+      - TERCEROS_DB_URL=${TERCEROS_DB_URL}
+      - TRANSPORTE_DB_URL=${TRANSPORTE_DB_URL}
+      - COMPRAS_DB_URL=${COMPRAS_DB_URL}
+      - INVENTARIOS_DB_URL=${INVENTARIOS_DB_URL}
+      - VENTAS_DB_URL=${VENTAS_DB_URL}
+      - IDENTIDAD_DB_URL=${IDENTIDAD_DB_URL}
     networks:
       - red-microservicios
 
