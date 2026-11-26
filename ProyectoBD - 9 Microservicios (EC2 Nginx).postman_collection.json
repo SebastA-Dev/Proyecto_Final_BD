@@ -1,0 +1,5065 @@
+{
+  "info": {
+    "_postman_id": "6ee6dae6-2632-4e4f-a085-f8c8d278c7c1",
+    "name": "ProyectoBD - 9 Microservicios (EC2 Nginx)",
+    "description": "Funcionamiento simple\n\nEC2 de AWS actua como el servidor en la nube, dentro de este esta un docker que mantiene los 9 servicios activos. Luego NGINX actua como un proxy el cual redirije las request a su servicio correcto",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "43954473"
+  },
+  "item": [
+    {
+      "name": "0. Healthcheck (9 servicios)",
+      "item": [
+        {
+          "name": "0.1 Health infraestructura",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/infraestructura/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "infraestructura",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.2 Health catalogo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/catalogo/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "catalogo",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.3 Health terceros",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/terceros/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "terceros",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.4 Health transporte",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transporte/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transporte",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.5 Health compras",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/compras/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "compras",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.6 Health inventarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventarios/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventarios",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.7 Health ventas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/ventas/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "ventas",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.8 Health identidad",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/identidad/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "identidad",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "0.9 Health reportes (/api/v1/health/)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reportes/api/v1/health/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reportes",
+                "api",
+                "v1",
+                "health",
+                ""
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1. Infraestructura",
+      "item": [
+        {
+          "name": "1.1 Sedes",
+          "item": [
+            {
+              "name": "1.1.1 Listar todas las sedes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/sedes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "sedes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.1.2 Detalle Sede Centro Bogotá (id_sede=1)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/sedes/1/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "sedes",
+                    "1",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.1.3 Detalle CEDI Funza (id_sede=5)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/sedes/5/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "sedes",
+                    "5",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.1.4 Sede inexistente (404)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/sedes/9999/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "sedes",
+                    "9999",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.1.5 Crear sede nueva",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Sede Norte Prueba\",\n  \"ciudad\": \"Bogotá\",\n  \"direccion\": \"Calle 170 # 45-10\",\n  \"tipo_sede\": \"PUNTO_VENTA\",\n  \"telefono_contacto\": \"6015550101\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/sedes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "sedes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "1.2 Horarios de Operación",
+          "item": [
+            {
+              "name": "1.2.1 Listar horarios Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/horarios/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "horarios",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.2.2 Listar horarios CEDI Funza (id_sede=5)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/horarios/?id_sede=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "horarios",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.2.3 Error sin id_sede (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/horarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "horarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.2.4 Crear horario domingo Sede 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"dia_semana\": 7,\n  \"hora_apertura\": \"09:00:00\",\n  \"hora_cierre\": \"14:00:00\",\n  \"permite_recepcion_carga\": false\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/horarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "horarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.2.5 Crear horario domingo CEDI Funza (id_sede=5)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 5,\n  \"dia_semana\": 7,\n  \"hora_apertura\": \"07:00:00\",\n  \"hora_cierre\": \"15:00:00\",\n  \"permite_recepcion_carga\": true\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/horarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "horarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "1.3 Almacenes",
+          "item": [
+            {
+              "name": "1.3.1 Listar almacenes Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/almacenes/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "almacenes",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.3.2 Listar almacenes Sede 2 (Cali)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/almacenes/?id_sede=2",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "almacenes",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.3.3 Listar almacenes CEDI Funza (id_sede=5)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/almacenes/?id_sede=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "almacenes",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.3.4 Crear almacén en Sede 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"nombre\": \"Bodega Auxiliar Norte\",\n  \"tipo_almacen\": \"DESPACHO\",\n  \"area_metros_cuadrados\": \"350.00\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/almacenes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "almacenes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.3.5 Crear almacén cuarentena en CEDI Funza (id_sede=5)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 5,\n  \"nombre\": \"Bodega Cuarentena Extra\",\n  \"tipo_almacen\": \"CUARENTENA\",\n  \"area_metros_cuadrados\": \"800.00\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/almacenes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "almacenes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "1.4 Ubicaciones de Almacén",
+          "item": [
+            {
+              "name": "1.4.1 Listar ubicaciones Almacén 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/ubicaciones/?id_almacen=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "ubicaciones",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_almacen",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.4.2 Listar ubicaciones Bodega Central CEDI (id_almacen=5)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/ubicaciones/?id_almacen=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "ubicaciones",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_almacen",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.4.3 Error sin id_almacen (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/ubicaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "ubicaciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.4.4 Crear ubicación SECO en almacén 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_almacen\": 1,\n  \"codigo_pasillo_estante\": \"BOG-SEC-09\",\n  \"tipo_zona\": \"SECO\",\n  \"capacidad_maxima_volumen\": \"250.00\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/ubicaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "ubicaciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "1.4.5 Crear ubicación REFRIGERADO en almacén 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_almacen\": 2,\n  \"codigo_pasillo_estante\": \"CAL-REF-09\",\n  \"tipo_zona\": \"REFRIGERADO\",\n  \"capacidad_maxima_volumen\": \"140.00\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/infraestructura/api/v1/ubicaciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "infraestructura",
+                    "api",
+                    "v1",
+                    "ubicaciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Catálogo",
+      "item": [
+        {
+          "name": "2.1 Países",
+          "item": [
+            {
+              "name": "2.1.1 Listar países",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/paises/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "paises",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.1.2 Listar países con header X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "sede-bogota"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/paises/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "paises",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.1.3 Registrar país Argentina",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo_iso\": \"ARG\",\n  \"nombre\": \"Argentina\",\n  \"moneda_oficial\": \"ARS\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/paises/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "paises",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.1.4 Registrar país Perú",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo_iso\": \"PER\",\n  \"nombre\": \"Perú\",\n  \"moneda_oficial\": \"PEN\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/paises/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "paises",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.1.5 Registrar país duplicado (probar conflicto)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"codigo_iso\": \"COL\",\n  \"nombre\": \"Colombia\",\n  \"moneda_oficial\": \"COP\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/paises/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "paises",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "2.2 Categorías",
+          "item": [
+            {
+              "name": "2.2.1 Listar categorías",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/categorias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "categorias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.2.2 Listar categorías con header X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "cedi-funza"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/categorias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "categorias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.2.3 Crear categoría Mobiliario de Oficina",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Mobiliario de Oficina\",\n  \"descripcion\": \"Sillas, escritorios y archivadores corporativos\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/categorias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "categorias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.2.4 Crear categoría Seguridad Industrial",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Seguridad Industrial\",\n  \"descripcion\": \"EPP, cascos, guantes y calzado de seguridad\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/categorias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "categorias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.2.5 Crear categoría duplicada (probar conflicto)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"Tecnología y Cómputo\",\n  \"descripcion\": \"Duplicada\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/categorias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "categorias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "2.3 Productos",
+          "item": [
+            {
+              "name": "2.3.1 Listar todos los productos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/productos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "productos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.3.2 Filtrar productos por categoría 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/productos/?id_categoria=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "productos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_categoria",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.3.3 Consultar producto por ID (1)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/productos/1/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "productos",
+                    "1",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.3.4 Consultar producto por SKU (SKU-04-001)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/productos/SKU-04-001/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "productos",
+                    "SKU-04-001",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "2.3.5 Crear producto IMPORTADO con arancel",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sku\": \"SKU-01-999\",\n  \"nombre\": \"Switch Gestionable 24 Puertos Gigabit\",\n  \"id_categoria\": 1,\n  \"unidad_medida\": \"UNIDAD\",\n  \"precio_lista\": 1450000.00,\n  \"origen_comercial\": \"IMPORTADO\",\n  \"importacion\": {\n    \"id_pais_origen\": 3,\n    \"partida_arancelaria\": \"8517.62.90\",\n    \"porcentaje_arancel\": 10.00\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/catalogo/api/v1/productos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "catalogo",
+                    "api",
+                    "v1",
+                    "productos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Terceros",
+      "item": [
+        {
+          "name": "3.1 Proveedores",
+          "item": [
+            {
+              "name": "3.1.1 Listar proveedores",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.1.2 Listar proveedores con header X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "compras-cedi"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.1.3 Registrar proveedor nacional",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"900999888-9\",\n  \"razon_social\": \"Suministros Industriales del Centro S.A.S.\",\n  \"id_pais\": 1,\n  \"ciudad\": \"Bogotá\",\n  \"correo\": \"ventas@suministrosdelcentro.co\",\n  \"telefono\": \"6015559988\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.1.4 Registrar proveedor internacional",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"US-77441122\",\n  \"razon_social\": \"Pacific Components Corp\",\n  \"id_pais\": 2,\n  \"ciudad\": \"Los Angeles\",\n  \"correo\": \"sales@pacificcomp.com\",\n  \"telefono\": \"+12135550199\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.1.5 Registrar proveedor con país inexistente",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"900111000-0\",\n  \"razon_social\": \"Proveedor Inválido\",\n  \"id_pais\": 9999,\n  \"ciudad\": \"Bogotá\",\n  \"correo\": \"invalido@test.co\",\n  \"telefono\": \"6010000000\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "3.2 Catálogo Producto-Proveedor",
+          "item": [
+            {
+              "name": "3.2.1 Listar productos del proveedor 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/productos/?id_proveedor=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    "productos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_proveedor",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.2.2 Listar productos del proveedor 6",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/productos/?id_proveedor=6",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    "productos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_proveedor",
+                      "value": "6"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.2.3 Error sin id_proveedor (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/productos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    "productos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.2.4 Asociar producto 11 al proveedor 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_producto\": 11,\n  \"id_proveedor\": 1,\n  \"costo_referencia\": 185000.00,\n  \"plazo_entrega_dias\": 4\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/productos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    "productos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.2.5 Asociar producto 12 al proveedor 6",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_producto\": 12,\n  \"id_proveedor\": 6,\n  \"costo_referencia\": 95000.00,\n  \"plazo_entrega_dias\": 25\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/proveedores/productos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "proveedores",
+                    "productos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "3.3 Segmentos de Clientes",
+          "item": [
+            {
+              "name": "3.3.1 Listar segmentos de clientes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/segmentos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "segmentos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.3.2 Listar segmentos con X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "ventas-nacional"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/segmentos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "segmentos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.3.3 Crear segmento MAYORISTA_VIP",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre_segmento\": \"MAYORISTA_VIP\",\n  \"porcentaje_descuento_base\": 25.00,\n  \"dias_plazo_maximo\": 75\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/segmentos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "segmentos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.3.4 Crear segmento GOBIERNO",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre_segmento\": \"GOBIERNO\",\n  \"porcentaje_descuento_base\": 12.00,\n  \"dias_plazo_maximo\": 60\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/segmentos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "segmentos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.3.5 Crear segmento con descuento inválido (>100)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre_segmento\": \"INVALIDO\",\n  \"porcentaje_descuento_base\": 150.00,\n  \"dias_plazo_maximo\": 30\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/segmentos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "segmentos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "3.4 Clientes",
+          "item": [
+            {
+              "name": "3.4.1 Listar todos los clientes",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/clientes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "clientes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.4.2 Detalle cliente nacional (1)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/clientes/1/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "clientes",
+                    "1",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.4.3 Detalle cliente internacional (86)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/clientes/86/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "clientes",
+                    "86",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.4.4 Registrar cliente nacional",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_segmento\": 2,\n  \"tipo_documento\": \"NIT\",\n  \"num_documento\": \"900888777-1\",\n  \"nombre_completo\": \"Comercializadora Bogotá S.A.S.\",\n  \"correo\": \"facturacion@comercialbogota.co\",\n  \"telefono\": \"3105551122\",\n  \"ambito_cliente\": \"NACIONAL\",\n  \"cupo_credito\": 15000000.00\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/clientes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "clientes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.4.5 Registrar cliente internacional",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_segmento\": 4,\n  \"tipo_documento\": \"TAX_ID\",\n  \"num_documento\": \"INT-TAX-9999\",\n  \"nombre_completo\": \"Andes Export Partners LLC\",\n  \"correo\": \"imports@andesexport.com\",\n  \"telefono\": \"+13055550188\",\n  \"ambito_cliente\": \"INTERNACIONAL\",\n  \"cupo_credito\": 50000000.00,\n  \"datos_internacionales\": {\n    \"id_pais_residencia\": 2,\n    \"codigo_tax_id\": \"INT-TAX-9999\",\n    \"incoterm_habitual\": \"FOB\",\n    \"exento_impuestos\": true\n  }\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/clientes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "clientes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "3.5 Direcciones de Entrega",
+          "item": [
+            {
+              "name": "3.5.1 Listar direcciones del cliente 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/direcciones/?id_cliente=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "direcciones",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_cliente",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.5.2 Listar direcciones del cliente 86",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/direcciones/?id_cliente=86",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "direcciones",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_cliente",
+                      "value": "86"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.5.3 Error sin id_cliente (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/direcciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "direcciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.5.4 Registrar dirección principal cliente 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_cliente\": 1,\n  \"ciudad\": \"Bogotá\",\n  \"direccion_entrega\": \"Autopista Norte # 128-40 Bodega 4\",\n  \"nombre_sucursal\": \"Bodega Autonorte\",\n  \"es_principal\": true\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/direcciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "direcciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "3.5.5 Registrar dirección secundaria cliente 2",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_cliente\": 2,\n  \"ciudad\": \"Cali\",\n  \"direccion_entrega\": \"Carrera 1 # 34-50\",\n  \"nombre_sucursal\": \"Punto Cali Centro\",\n  \"es_principal\": false\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/terceros/api/v1/direcciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "terceros",
+                    "api",
+                    "v1",
+                    "direcciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Transporte",
+      "item": [
+        {
+          "name": "4.1 Empresas Transportadoras",
+          "item": [
+            {
+              "name": "4.1.1 Listar empresas transportadoras",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/empresas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "empresas",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.1.2 Listar empresas con header X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "logistica-cedi"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/empresas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "empresas",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.1.3 Registrar transportadora propia",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"900777666-5\",\n  \"razon_social\": \"Carga Rápida Regional S.A.S.\",\n  \"telefono\": \"6015557766\",\n  \"correo\": \"despachos@cargarapida.co\",\n  \"es_flota_propia\": true\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/empresas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "empresas",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.1.4 Registrar transportadora tercera",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"900666555-4\",\n  \"razon_social\": \"Transporte Nacional Express S.A.\",\n  \"telefono\": \"6015556655\",\n  \"correo\": \"operacion@transnacional.co\",\n  \"es_flota_propia\": false\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/empresas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "empresas",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.1.5 Registrar transportadora correo duplicado",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"identificacion\": \"900555111-1\",\n  \"razon_social\": \"Duplicada\",\n  \"telefono\": \"6018251100\",\n  \"correo\": \"logistica@cedifunza.co\",\n  \"es_flota_propia\": true\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/empresas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "empresas",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "4.2 Vehículos",
+          "item": [
+            {
+              "name": "4.2.1 Listar vehículos transportadora 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/vehiculos/?id_transportadora=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "vehiculos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_transportadora",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.2.2 Listar vehículos transportadora 2",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/vehiculos/?id_transportadora=2",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "vehiculos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_transportadora",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.2.3 Error sin id_transportadora (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/vehiculos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "vehiculos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.2.4 Registrar vehículo FURGON (transportadora 1)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_transportadora\": 1,\n  \"placa\": \"ABC-987\",\n  \"tipo_vehiculo\": \"FURGON\",\n  \"capacidad_kg\": 4200.00\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/vehiculos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "vehiculos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.2.5 Registrar vehículo REFRIGERADO (transportadora 2)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_transportadora\": 2,\n  \"placa\": \"DEF-654\",\n  \"tipo_vehiculo\": \"REFRIGERADO\",\n  \"capacidad_kg\": 7500.00\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/vehiculos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "vehiculos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "4.3 Conductores",
+          "item": [
+            {
+              "name": "4.3.1 Listar conductores transportadora 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/conductores/?id_transportadora=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "conductores",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_transportadora",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.3.2 Listar conductores transportadora 3",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/conductores/?id_transportadora=3",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "conductores",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_transportadora",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.3.3 Error sin id_transportadora (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/conductores/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "conductores",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.3.4 Registrar conductor C3 (transportadora 1)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_transportadora\": 1,\n  \"num_documento\": \"1099887766\",\n  \"nombre_completo\": \"Carlos Alberto Ruiz Pardo\",\n  \"categoria_licencia\": \"C3\",\n  \"telefono\": \"3157778899\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/conductores/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "conductores",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.3.5 Registrar conductor C2 (transportadora 2)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_transportadora\": 2,\n  \"num_documento\": \"1088776655\",\n  \"nombre_completo\": \"Mario José Sánchez León\",\n  \"categoria_licencia\": \"C2\",\n  \"telefono\": \"3168889900\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/conductores/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "conductores",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "4.4 Despachos",
+          "item": [
+            {
+              "name": "4.4.1 Listar todos los despachos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/despachos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "despachos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.4.2 Consultar despacho por guía (GUIA-CMP-0001)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/despachos/GUIA-CMP-0001/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "despachos",
+                    "GUIA-CMP-0001",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.4.3 Consultar despacho por UUID",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/despachos/018f0000-0002-7000-8000-000000000001/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "despachos",
+                    "018f0000-0002-7000-8000-000000000001",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.4.4 Consultar despacho por guía (GUIA-TRF-0001)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/despachos/GUIA-TRF-0001/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "despachos",
+                    "GUIA-TRF-0001",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "4.4.5 Programar un nuevo despacho",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009001\",\n  \"id_vehiculo\": 1,\n  \"id_conductor\": 1,\n  \"numero_guia\": \"GUIA-TEST-9001\",\n  \"tipo_operacion\": \"DESPACHO_VENTA\",\n  \"modalidad_envio\": \"TERRESTRE_URBANO\",\n  \"fecha_salida\": \"2026-11-26T08:00:00Z\",\n  \"costo_flete\": 95000.00\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/transporte/api/v1/despachos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "transporte",
+                    "api",
+                    "v1",
+                    "despachos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Compras",
+      "item": [
+        {
+          "name": "5.1 Órdenes de Compra",
+          "item": [
+            {
+              "name": "5.1.1 Listar todas las órdenes de compra",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/ordenes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "ordenes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5.1.2 Detalle orden de compra 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/ordenes/018f0000-0003-7000-8000-000000000001/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "ordenes",
+                    "018f0000-0003-7000-8000-000000000001",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5.1.3 Detalle orden de compra 2",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/ordenes/018f0000-0003-7000-8000-000000000002/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "ordenes",
+                    "018f0000-0003-7000-8000-000000000002",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5.1.4 Consultar orden con UUID inexistente (404)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/ordenes/018f0000-0003-7000-8000-ffffffffffff/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "ordenes",
+                    "018f0000-0003-7000-8000-ffffffffffff",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5.1.5 Emitir nueva orden de compra",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009002\",\n  \"id_proveedor\": 1,\n  \"id_almacen_destino\": 5,\n  \"id_empleado\": 5,\n  \"fecha_estimada\": \"2026-12-05\",\n  \"items\": [\n    {\n      \"id_producto\": 1,\n      \"cantidad_solicitada\": 20,\n      \"costo_unitario\": 2470000.00\n    }\n  ]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/ordenes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "ordenes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "5.2 Recepciones de Compra",
+          "item": [
+            {
+              "name": "5.2.1 Recepción aceptada total",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000000065\",\n  \"id_orden_compra\": \"018f0000-0003-7000-8000-000000000001\",\n  \"id_despacho\": \"018f0000-0002-7000-8000-000000000001\",\n  \"estado\": \"ACEPTADA_TOTAL\",\n  \"items\": [{\"id_producto\": 4, \"cantidad_recibida\": 100}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/recepciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "recepciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5.2.2 Recepción parcial",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000000066\",\n  \"id_orden_compra\": \"018f0000-0003-7000-8000-000000000002\",\n  \"id_despacho\": \"018f0000-0002-7000-8000-000000000002\",\n  \"estado\": \"ACEPTADA_PARCIAL\",\n  \"items\": [{\"id_producto\": 7, \"cantidad_recibida\": 50}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/recepciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "recepciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5.2.3 Recepción cantidad cero (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000000067\",\n  \"id_orden_compra\": \"018f0000-0003-7000-8000-000000000001\",\n  \"id_despacho\": \"018f0000-0002-7000-8000-000000000001\",\n  \"estado\": \"ACEPTADA_TOTAL\",\n  \"items\": [{\"id_producto\": 4, \"cantidad_recibida\": 0}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/recepciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "recepciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5.2.4 Recepción orden inexistente",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000000068\",\n  \"id_orden_compra\": \"018f0000-0003-7000-8000-ffffffffffff\",\n  \"id_despacho\": \"018f0000-0002-7000-8000-000000000001\",\n  \"estado\": \"ACEPTADA_TOTAL\",\n  \"items\": [{\"id_producto\": 4, \"cantidad_recibida\": 10}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/recepciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "recepciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "5.2.5 Recepción con X-Tenant-ID",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "cedi-funza"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000000069\",\n  \"id_orden_compra\": \"018f0000-0003-7000-8000-000000000003\",\n  \"id_despacho\": \"018f0000-0002-7000-8000-000000000003\",\n  \"estado\": \"ACEPTADA_TOTAL\",\n  \"items\": [{\"id_producto\": 10, \"cantidad_recibida\": 100}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/compras/api/v1/recepciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "compras",
+                    "api",
+                    "v1",
+                    "recepciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Inventarios",
+      "item": [
+        {
+          "name": "6.1 Stock / Inventario",
+          "item": [
+            {
+              "name": "6.1.1 Stock por sede 1 (Bogotá)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.1.2 Stock por sede 5 (CEDI Funza)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/?id_sede=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.1.3 Stock por almacén 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/?id_almacen=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_almacen",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.1.4 Inicializar stock en almacén",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"id_almacen\": 1,\n  \"id_producto\": 80,\n  \"id_ubicacion\": 1,\n  \"existencia_fisica\": 50,\n  \"stock_minimo\": 10\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.1.5 Error sin id_sede ni id_almacen (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "6.2 Reservar y Liberar Stock (Saga)",
+          "item": [
+            {
+              "name": "6.2.1 Reservar stock sede 1, almacén 1, prod 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"id_almacen\": 1,\n  \"id_producto\": 1,\n  \"cantidad\": 2,\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009010\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/reservar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "reservar",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.2.2 Reservar stock sede 5, almacén 5, prod 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 5,\n  \"id_almacen\": 5,\n  \"id_producto\": 1,\n  \"cantidad\": 5,\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009011\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/reservar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "reservar",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.2.3 Liberar reserva de stock (sede 1)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"id_almacen\": 1,\n  \"id_producto\": 1,\n  \"cantidad\": 2,\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009010\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/liberar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "liberar",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.2.4 Liberar reserva en sede 5",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 5,\n  \"id_almacen\": 5,\n  \"id_producto\": 1,\n  \"cantidad\": 5,\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009011\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/liberar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "liberar",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.2.5 Reservar cantidad 0 (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"id_almacen\": 1,\n  \"id_producto\": 1,\n  \"cantidad\": 0,\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009012\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/inventarios/reservar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "reservar",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "6.3 Transferencias entre Bodegas",
+          "item": [
+            {
+              "name": "6.3.1 Listar todas las transferencias",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/transferencias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "transferencias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.3.2 Listar transferencias con X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "logistica-cedi"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/transferencias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "transferencias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.3.3 Transferencia CEDI (5) a Bogotá (1)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009020\",\n  \"id_almacen_origen\": 5,\n  \"id_almacen_destino\": 1,\n  \"id_despacho\": \"018f0000-0002-7000-8000-000000000065\",\n  \"items\": [{\"id_producto\": 1, \"cantidad_enviada\": 10}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/transferencias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "transferencias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.3.4 Transferencia CEDI (5) a Cali (2)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009021\",\n  \"id_almacen_origen\": 5,\n  \"id_almacen_destino\": 2,\n  \"id_despacho\": \"018f0000-0002-7000-8000-000000000066\",\n  \"items\": [{\"id_producto\": 2, \"cantidad_enviada\": 8}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/transferencias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "transferencias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.3.5 Transferencia mismo origen y destino",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009022\",\n  \"id_almacen_origen\": 1,\n  \"id_almacen_destino\": 1,\n  \"id_despacho\": \"018f0000-0002-7000-8000-000000000065\",\n  \"items\": [{\"id_producto\": 1, \"cantidad_enviada\": 5}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/transferencias/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "transferencias",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "6.4 Ajustes de Inventario",
+          "item": [
+            {
+              "name": "6.4.1 Listar ajustes Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/ajustes/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "ajustes",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.4.2 Listar ajustes Sede 5 (CEDI Funza)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/ajustes/?id_sede=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "ajustes",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.4.3 Error sin id_sede (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/ajustes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "ajustes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.4.4 Ajuste MERMA_AVERIA Sede 1",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"id_almacen\": 1,\n  \"id_producto\": 17,\n  \"tipo_ajuste\": \"MERMA_AVERIA\",\n  \"cantidad_ajustada\": 1,\n  \"justificacion\": \"Golpe leve en embalaje durante acomodo\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/ajustes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "ajustes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "6.4.5 Ajuste SOBRANTE_CONTEO Sede 5",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 5,\n  \"id_almacen\": 5,\n  \"id_producto\": 17,\n  \"tipo_ajuste\": \"SOBRANTE_CONTEO\",\n  \"cantidad_ajustada\": 2,\n  \"justificacion\": \"Sobrante detectado en conteo cíclico CEDI\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/inventarios/api/v1/ajustes/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "inventarios",
+                    "api",
+                    "v1",
+                    "ajustes",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Ventas",
+      "item": [
+        {
+          "name": "7.1 Pedidos de Venta",
+          "item": [
+            {
+              "name": "7.1.1 Listar todos los pedidos",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pedidos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pedidos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.1.2 Filtrar pedidos por Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pedidos/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pedidos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.1.3 Detalle de pedido 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pedidos/018f0000-0006-7000-8000-000000000001/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pedidos",
+                    "018f0000-0006-7000-8000-000000000001",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.1.4 Confirmar pedido 10 (PENDIENTE)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pedidos/018f0000-0006-7000-8000-00000000000a/confirmar/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pedidos",
+                    "018f0000-0006-7000-8000-00000000000a",
+                    "confirmar",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.1.5 Crear pedido nuevo (inicia Saga)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009030\",\n  \"id_almacen\": 1,\n  \"id_cliente\": 1,\n  \"id_direccion_entrega\": \"018f0000-0001-7000-8000-000000000001\",\n  \"id_empleado\": 3,\n  \"items\": [\n    {\n      \"id_producto\": 1,\n      \"cantidad\": 1,\n      \"precio_unitario\": 3800000.00\n    }\n  ]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pedidos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pedidos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.1.6 Rollback de pedido por id_relacion",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009030\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pedidos/rollback/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pedidos",
+                    "rollback",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "7.2 Pagos",
+          "item": [
+            {
+              "name": "7.2.1 Listar pagos de pedido 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pagos/?id_pedido=018f0000-0006-7000-8000-000000000001",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pagos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_pedido",
+                      "value": "018f0000-0006-7000-8000-000000000001"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.2.2 Listar pagos de pedido 5",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pagos/?id_pedido=018f0000-0006-7000-8000-000000000005",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pagos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_pedido",
+                      "value": "018f0000-0006-7000-8000-000000000005"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.2.3 Error sin id_pedido (400)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pagos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pagos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.2.4 Registrar pago por TRANSFERENCIA",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_pedido\": \"018f0000-0006-7000-8000-00000000000a\",\n  \"id_sede\": 1,\n  \"valor\": 325000.00,\n  \"medio_pago\": \"TRANSFERENCIA\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pagos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pagos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.2.5 Registrar pago por EFECTIVO",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_pedido\": \"018f0000-0006-7000-8000-000000000019\",\n  \"id_sede\": 1,\n  \"valor\": 325000.00,\n  \"medio_pago\": \"EFECTIVO\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/pagos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "pagos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "7.3 Devoluciones",
+          "item": [
+            {
+              "name": "7.3.1 Devolución DEFECTO_FABRICA",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009040\",\n  \"id_pedido\": \"018f0000-0006-7000-8000-000000000001\",\n  \"id_sede\": 1,\n  \"id_motivo\": 1,\n  \"items\": [{\"id_producto\": 3, \"cantidad\": 1, \"condicion_producto\": \"DEFECTUOSO\"}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/devoluciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "devoluciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.3.2 Devolución DESISTIMIENTO_CLIENTE",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009041\",\n  \"id_pedido\": \"018f0000-0006-7000-8000-000000000002\",\n  \"id_sede\": 1,\n  \"id_motivo\": 5,\n  \"items\": [{\"id_producto\": 5, \"cantidad\": 1, \"condicion_producto\": \"APTO_REVENTA\"}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/devoluciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "devoluciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.3.3 Devolución AVERIA_ENTREGA",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009042\",\n  \"id_pedido\": \"018f0000-0006-7000-8000-000000000003\",\n  \"id_sede\": 1,\n  \"id_motivo\": 2,\n  \"items\": [{\"id_producto\": 7, \"cantidad\": 1, \"condicion_producto\": \"AVERIADO\"}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/devoluciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "devoluciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.3.4 Devolución cantidad 0 (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009043\",\n  \"id_pedido\": \"018f0000-0006-7000-8000-000000000001\",\n  \"id_sede\": 1,\n  \"id_motivo\": 1,\n  \"items\": [{\"id_producto\": 3, \"cantidad\": 0, \"condicion_producto\": \"DEFECTUOSO\"}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/devoluciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "devoluciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "7.3.5 Devolución con X-Tenant-ID",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "pos-bogota"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_relacion\": \"018f0000-000a-7000-8000-000000009044\",\n  \"id_pedido\": \"018f0000-0006-7000-8000-000000000004\",\n  \"id_sede\": 1,\n  \"id_motivo\": 3,\n  \"items\": [{\"id_producto\": 9, \"cantidad\": 1, \"condicion_producto\": \"APTO_REVENTA\"}]\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/ventas/api/v1/devoluciones/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "ventas",
+                    "api",
+                    "v1",
+                    "devoluciones",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Identidad y Accesos",
+      "item": [
+        {
+          "name": "8.1 Autenticación",
+          "item": [
+            {
+              "name": "8.1.1 Login admin_carlos",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre_usuario\": \"admin_carlos\",\n  \"password\": \"pass1\",\n  \"tenant_id\": \"default-tenant\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auth/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auth",
+                    "login",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.1.2 Login audit_diana",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre_usuario\": \"audit_diana\",\n  \"password\": \"pass18\",\n  \"tenant_id\": \"default-tenant\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auth/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auth",
+                    "login",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.1.3 Login credenciales inválidas",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre_usuario\": \"admin_carlos\",\n  \"password\": \"clave_incorrecta\",\n  \"tenant_id\": \"default-tenant\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auth/login/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auth",
+                    "login",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.1.4 Verify JWT con token válido",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auth/verify/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auth",
+                    "verify",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.1.5 Verify JWT sin token",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auth/verify/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auth",
+                    "verify",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "8.2 Empleados",
+          "item": [
+            {
+              "name": "8.2.1 Listar todos los empleados",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/empleados/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "empleados",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.2.2 Filtrar empleados Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/empleados/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "empleados",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.2.3 Filtrar empleados Sede 5 (CEDI Funza)",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/empleados/?id_sede=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "empleados",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.2.4 Registrar nuevo empleado",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_sede\": 1,\n  \"num_documento\": \"1099112233\",\n  \"nombre_completo\": \"Sofía Alejandra Pardo Díaz\",\n  \"cargo\": \"Analista de Operaciones\",\n  \"correo\": \"spardo@empresa.com.co\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/empleados/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "empleados",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.2.5 Listar empleados sin JWT",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/empleados/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "empleados",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "8.3 Usuarios",
+          "item": [
+            {
+              "name": "8.3.1 Listar usuarios",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/usuarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "usuarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.3.2 Listar usuarios con X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  },
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "admin-seguridad"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/usuarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "usuarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.3.3 Crear usuario para empleado",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_empleado\": 3,\n  \"nombre_usuario\": \"vend_felipe_2\",\n  \"password\": \"ClaveSegura123\",\n  \"rol\": \"VENDEDOR\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/usuarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "usuarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.3.4 Crear usuario con rol inválido (400)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"id_empleado\": 3,\n  \"nombre_usuario\": \"mal_rol\",\n  \"password\": \"ClaveSegura123\",\n  \"rol\": \"ROL_INEXISTENTE\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/usuarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "usuarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.3.5 Listar usuarios sin JWT",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/usuarios/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "usuarios",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "8.4 Auditoría",
+          "item": [
+            {
+              "name": "8.4.1 Listar logs de auditoría recientes",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auditoria/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auditoria",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.4.2 Filtrar auditoría por id_usuario=1",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auditoria/?id_usuario=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auditoria",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_usuario",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.4.3 Filtrar auditoría por id_usuario=18",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auditoria/?id_usuario=18",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auditoria",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_usuario",
+                      "value": "18"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.4.4 Auditoría con X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{jwt_token}}"
+                  },
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "auditoria-forense"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auditoria/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auditoria",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "8.4.5 Auditoría sin JWT",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/identidad/api/v1/auditoria/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "identidad",
+                    "api",
+                    "v1",
+                    "auditoria",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Reportes Corporativos",
+      "item": [
+        {
+          "name": "9.1 Reportes de Ventas: KPIs",
+          "item": [
+            {
+              "name": "9.1.1 KPIs consolidados de ventas",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/kpis/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "kpis",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.1.2 KPIs ventas Sede 1 (Bogotá)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/kpis/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "kpis",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.1.3 KPIs ventas Sede 2 (Cali)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/kpis/?id_sede=2",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "kpis",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.1.4 KPIs ventas Sede 3 (Barranquilla)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/kpis/?id_sede=3",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "kpis",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.1.5 KPIs ventas Sede 4 (Medellín)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/kpis/?id_sede=4",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "kpis",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "4"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "9.2 Reportes de Ventas: Pedidos Consolidados",
+          "item": [
+            {
+              "name": "9.2.1 Pedidos consolidados multi-sede",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/pedidos/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "pedidos",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.2.2 Pedidos consolidados Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/pedidos/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "pedidos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.2.3 Pedidos consolidados Sede 2",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/pedidos/?id_sede=2",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "pedidos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.2.4 Pedidos consolidados Sede 3",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/pedidos/?id_sede=3",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "pedidos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.2.5 Pedidos consolidados Sede 4",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/ventas/pedidos/?id_sede=4",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "ventas",
+                    "pedidos",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "4"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "9.3 Reportes de Inventarios: KPIs",
+          "item": [
+            {
+              "name": "9.3.1 KPIs consolidados de inventarios",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/kpis/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "kpis",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.3.2 KPIs inventarios Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/kpis/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "kpis",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.3.3 KPIs inventarios Sede 4",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/kpis/?id_sede=4",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "kpis",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "4"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.3.4 KPIs inventarios Sede 5 (CEDI Funza)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/kpis/?id_sede=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "kpis",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.3.5 KPIs inventarios con X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "gerencia-general"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/kpis/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "kpis",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "9.4 Reportes de Inventarios: Consolidado Multi-Sede",
+          "item": [
+            {
+              "name": "9.4.1 Inventario consolidado multi-sede",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/consolidado/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "consolidado",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.4.2 Consolidado Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/consolidado/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "consolidado",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.4.3 Consolidado Sede 2",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/consolidado/?id_sede=2",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "consolidado",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.4.4 Consolidado Sede 3",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/consolidado/?id_sede=3",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "consolidado",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "3"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.4.5 Consolidado Sede 5 (CEDI Funza)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/consolidado/?id_sede=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "consolidado",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "9.5 Reportes de Inventarios: Alertas Bajo Stock Mínimo",
+          "item": [
+            {
+              "name": "9.5.1 Alertas bajo stock mínimo (general)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/alertas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "alertas",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.5.2 Alertas Sede 1",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/alertas/?id_sede=1",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "alertas",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.5.3 Alertas Sede 2",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/alertas/?id_sede=2",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "alertas",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.5.4 Alertas Sede 5 (CEDI Funza)",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/alertas/?id_sede=5",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "alertas",
+                    ""
+                  ],
+                  "query": [
+                    {
+                      "key": "id_sede",
+                      "value": "5"
+                    }
+                  ]
+                }
+              },
+              "response": []
+            },
+            {
+              "name": "9.5.5 Alertas con X-Tenant-ID",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "X-Tenant-ID",
+                    "value": "abastecimiento"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/reportes/api/v1/inventarios/alertas/",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "reportes",
+                    "api",
+                    "v1",
+                    "inventarios",
+                    "alertas",
+                    ""
+                  ]
+                }
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://18.221.89.31"
+    },
+    {
+      "key": "jwt_token",
+      "value": "TU_JWT_AQUI"
+    }
+  ]
+}

@@ -1,0 +1,175 @@
+services:
+  infraestructura:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_infraestructura
+    container_name: local-infraestructura
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      - PORT=8001
+      - SCHEMA_NAME=infraestructura
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.bmczssqghdhbdgljqrmi.supabase.co:5432/postgres?sslmode=require
+    networks:
+      - red-microservicios
+
+  catalogo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_catalogo
+    container_name: local-catalogo
+    restart: unless-stopped
+    ports:
+      - "8002:8002"
+    environment:
+      - PORT=8002
+      - SCHEMA_NAME=catalogo
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.vpevdalmgboggmedflfa.supabase.co:5432/postgres?sslmode=require
+    networks:
+      - red-microservicios
+
+  terceros:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_terceros
+    container_name: local-terceros
+    restart: unless-stopped
+    ports:
+      - "8003:8003"
+    environment:
+      - PORT=8003
+      - SCHEMA_NAME=terceros
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.yjhcazrggoggxbfxeyur.supabase.co:5432/postgres?sslmode=require
+      - CATALOGO_SERVICE_URL=http://catalogo:8002
+    networks:
+      - red-microservicios
+
+  transporte:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_transporte
+    container_name: local-transporte
+    restart: unless-stopped
+    ports:
+      - "8004:8004"
+    environment:
+      - PORT=8004
+      - SCHEMA_NAME=transporte
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.iyfbwiglguhhalxqruoi.supabase.co:5432/postgres?sslmode=require
+    networks:
+      - red-microservicios
+
+  compras:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_compras
+    container_name: local-compras
+    restart: unless-stopped
+    ports:
+      - "8005:8005"
+    environment:
+      - PORT=8005
+      - SCHEMA_NAME=compras
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.meeteiojviaikxituqcj.supabase.co:5432/postgres?sslmode=require
+      - INVENTARIOS_SERVICE_URL=http://inventarios:8006
+      - TRANSPORTE_SERVICE_URL=http://transporte:8004
+      - TERCEROS_SERVICE_URL=http://terceros:8003
+    networks:
+      - red-microservicios
+
+  inventarios:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_inventarios
+    container_name: local-inventarios
+    restart: unless-stopped
+    ports:
+      - "8006:8006"
+    environment:
+      - PORT=8006
+      - SCHEMA_NAME=inventarios
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.fohderjgkhwytgqkossg.supabase.co:5432/postgres?sslmode=require
+      - TRANSPORTE_SERVICE_URL=http://transporte:8004
+      - INFRAESTRUCTURA_SERVICE_URL=http://infraestructura:8001
+    networks:
+      - red-microservicios
+
+  ventas:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_ventas
+    container_name: local-ventas
+    restart: unless-stopped
+    ports:
+      - "8007:8007"
+    environment:
+      - PORT=8007
+      - SCHEMA_NAME=ventas
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.ijxqrhcvitukgepnoabd.supabase.co:5432/postgres?sslmode=require
+      - INVENTARIOS_SERVICE_URL=http://inventarios:8006
+      - TRANSPORTE_SERVICE_URL=http://transporte:8004
+      - TERCEROS_SERVICE_URL=http://terceros:8003
+    networks:
+      - red-microservicios
+
+  identidad:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_identidad
+    container_name: local-identidad
+    restart: unless-stopped
+    ports:
+      - "8008:8008"
+    environment:
+      - PORT=8008
+      - SCHEMA_NAME=identidad
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.lyqrfovkwehdruzarohg.supabase.co:5432/postgres?sslmode=require
+      - INFRAESTRUCTURA_SERVICE_URL=http://infraestructura:8001
+    networks:
+      - red-microservicios
+
+  reportes:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_reportes
+    container_name: local-reportes
+    restart: unless-stopped
+    ports:
+      - "8009:8009"
+    environment:
+      - PORT=8009
+      - SCHEMA_NAME=reportes
+      - DATABASE_URL=postgresql://postgres:2k26Animogok.@db.onawecjabxmbiagdytqw.supabase.co:5432/postgres?sslmode=require
+      - INFRAESTRUCTURA_DB_URL=postgresql://postgres:2k26Animogok.@db.bmczssqghdhbdgljqrmi.supabase.co:5432/postgres?sslmode=require
+      - CATALOGO_DB_URL=postgresql://postgres:2k26Animogok.@db.vpevdalmgboggmedflfa.supabase.co:5432/postgres?sslmode=require
+      - TERCEROS_DB_URL=postgresql://postgres:2k26Animogok.@db.yjhcazrggoggxbfxeyur.supabase.co:5432/postgres?sslmode=require
+      - TRANSPORTE_DB_URL=postgresql://postgres:2k26Animogok.@db.iyfbwiglguhhalxqruoi.supabase.co:5432/postgres?sslmode=require
+      - COMPRAS_DB_URL=postgresql://postgres:2k26Animogok.@db.meeteiojviaikxituqcj.supabase.co:5432/postgres?sslmode=require
+      - INVENTARIOS_DB_URL=postgresql://postgres:2k26Animogok.@db.fohderjgkhwytgqkossg.supabase.co:5432/postgres?sslmode=require
+      - VENTAS_DB_URL=postgresql://postgres:2k26Animogok.@db.ijxqrhcvitukgepnoabd.supabase.co:5432/postgres?sslmode=require
+      - IDENTIDAD_DB_URL=postgresql://postgres:2k26Animogok.@db.lyqrfovkwehdruzarohg.supabase.co:5432/postgres?sslmode=require
+    networks:
+      - red-microservicios
+
+networks:
+  red-microservicios:
+    driver: bridge

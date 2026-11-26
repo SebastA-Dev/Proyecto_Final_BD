@@ -1,0 +1,634 @@
+================================================================================
+CONSULTAS HTTP (curl.exe) - TODOS LOS MICROSERVICIOS (9 SERVICIOS)
+Base EC2 Nginx: http://18.221.89.31
+================================================================================
+Instrucciones:
+1. Guarda este bloque como `consultas_todos_los_servicios.txt`.
+2. Si en Identidad (`svc_identidad`) haces login y obtienes un JWT, reemplaza
+   `TU_JWT_AQUI` en las consultas protegidas.
+3. Si alguna entidad creada por POST ya existía con clave única (UNIQUE),
+   puede devolver 400/409; ajusta el valor o prueba un nuevo registro.
+
+
+================================================================================
+0. HEALTHCHECK EN LOS 9 MICROSERVICIOS (9 consultas)
+================================================================================
+
+# 0.1 Health infraestructura
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/health/"
+
+# 0.2 Health catalogo
+curl.exe -i -X GET "http://18.221.89.31/catalogo/health/"
+
+# 0.3 Health terceros
+curl.exe -i -X GET "http://18.221.89.31/terceros/health/"
+
+# 0.4 Health transporte
+curl.exe -i -X GET "http://18.221.89.31/transporte/health/"
+
+# 0.5 Health compras
+curl.exe -i -X GET "http://18.221.89.31/compras/health/"
+
+# 0.6 Health inventarios
+curl.exe -i -X GET "http://18.221.89.31/inventarios/health/"
+
+# 0.7 Health ventas
+curl.exe -i -X GET "http://18.221.89.31/ventas/health/"
+
+# 0.8 Health identidad
+curl.exe -i -X GET "http://18.221.89.31/identidad/health/"
+
+# 0.9 Health reportes (/api/v1/health/)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/health/"
+
+
+================================================================================
+1. INFRAESTRUCTURA (/infraestructura) - 5 consultas por recurso
+================================================================================
+
+-- 1.1 Sedes --
+# 1.1.1 Listar todas las sedes
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/sedes/"
+
+# 1.1.2 Detalle Sede Centro Bogotá (id_sede=1)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/sedes/1/"
+
+# 1.1.3 Detalle CEDI Funza (id_sede=5)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/sedes/5/"
+
+# 1.1.4 Sede inexistente (404)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/sedes/9999/"
+
+# 1.1.5 Crear sede nueva
+curl.exe -i -X POST "http://18.221.89.31/infraestructura/api/v1/sedes/" -H "Content-Type: application/json" -d "{\"nombre\": \"Sede Norte Prueba\", \"ciudad\": \"Bogotá\", \"direccion\": \"Calle 170 # 45-10\", \"tipo_sede\": \"PUNTO_VENTA\", \"telefono_contacto\": \"6015550101\"}"
+
+-- 1.2 Horarios de Operación --
+# 1.2.1 Listar horarios Sede 1
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/horarios/?id_sede=1"
+
+# 1.2.2 Listar horarios CEDI Funza (id_sede=5)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/horarios/?id_sede=5"
+
+# 1.2.3 Error sin id_sede (400)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/horarios/"
+
+# 1.2.4 Crear horario domingo Sede 1
+curl.exe -i -X POST "http://18.221.89.31/infraestructura/api/v1/horarios/" -H "Content-Type: application/json" -d "{\"id_sede\": 1, \"dia_semana\": 7, \"hora_apertura\": \"09:00:00\", \"hora_cierre\": \"14:00:00\", \"permite_recepcion_carga\": false}"
+
+# 1.2.5 Crear horario domingo CEDI Funza (id_sede=5)
+curl.exe -i -X POST "http://18.221.89.31/infraestructura/api/v1/horarios/" -H "Content-Type: application/json" -d "{\"id_sede\": 5, \"dia_semana\": 7, \"hora_apertura\": \"07:00:00\", \"hora_cierre\": \"15:00:00\", \"permite_recepcion_carga\": true}"
+
+-- 1.3 Almacenes --
+# 1.3.1 Listar almacenes Sede 1
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/almacenes/?id_sede=1"
+
+# 1.3.2 Listar almacenes Sede 2 (Cali)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/almacenes/?id_sede=2"
+
+# 1.3.3 Listar almacenes CEDI Funza (id_sede=5)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/almacenes/?id_sede=5"
+
+# 1.3.4 Crear almacén en Sede 1
+curl.exe -i -X POST "http://18.221.89.31/infraestructura/api/v1/almacenes/" -H "Content-Type: application/json" -d "{\"id_sede\": 1, \"nombre\": \"Bodega Auxiliar Norte\", \"tipo_almacen\": \"DESPACHO\", \"area_metros_cuadrados\": \"350.00\"}"
+
+# 1.3.5 Crear almacén cuarentena en CEDI Funza (id_sede=5)
+curl.exe -i -X POST "http://18.221.89.31/infraestructura/api/v1/almacenes/" -H "Content-Type: application/json" -d "{\"id_sede\": 5, \"nombre\": \"Bodega Cuarentena Extra\", \"tipo_almacen\": \"CUARENTENA\", \"area_metros_cuadrados\": \"800.00\"}"
+
+-- 1.4 Ubicaciones de Almacén (Slotting) --
+# 1.4.1 Listar ubicaciones Almacén 1
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/ubicaciones/?id_almacen=1"
+
+# 1.4.2 Listar ubicaciones Bodega Central CEDI (id_almacen=5)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/ubicaciones/?id_almacen=5"
+
+# 1.4.3 Error sin id_almacen (400)
+curl.exe -i -X GET "http://18.221.89.31/infraestructura/api/v1/ubicaciones/"
+
+# 1.4.4 Crear ubicación SECO en almacén 1
+curl.exe -i -X POST "http://18.221.89.31/infraestructura/api/v1/ubicaciones/" -H "Content-Type: application/json" -d "{\"id_almacen\": 1, \"codigo_pasillo_estante\": \"BOG-SEC-09\", \"tipo_zona\": \"SECO\", \"capacidad_maxima_volumen\": \"250.00\"}"
+
+# 1.4.5 Crear ubicación REFRIGERADO en almacén 2
+curl.exe -i -X POST "http://18.221.89.31/infraestructura/api/v1/ubicaciones/" -H "Content-Type: application/json" -d "{\"id_almacen\": 2, \"codigo_pasillo_estante\": \"CAL-REF-09\", \"tipo_zona\": \"REFRIGERADO\", \"capacidad_maxima_volumen\": \"140.00\"}"
+
+
+================================================================================
+2. CATÁLOGO (/catalogo) - 5 consultas por recurso
+================================================================================
+
+-- 2.1 Países --
+# 2.1.1 Listar países
+curl.exe -i -X GET "http://18.221.89.31/catalogo/api/v1/paises/"
+
+# 2.1.2 Listar países con header X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/catalogo/api/v1/paises/" -H "X-Tenant-ID: sede-bogota"
+
+# 2.1.3 Registrar país Argentina
+curl.exe -i -X POST "http://18.221.89.31/catalogo/api/v1/paises/" -H "Content-Type: application/json" -d "{\"codigo_iso\": \"ARG\", \"nombre\": \"Argentina\", \"moneda_oficial\": \"ARS\"}"
+
+# 2.1.4 Registrar país Perú
+curl.exe -i -X POST "http://18.221.89.31/catalogo/api/v1/paises/" -H "Content-Type: application/json" -d "{\"codigo_iso\": \"PER\", \"nombre\": \"Perú\", \"moneda_oficial\": \"PEN\"}"
+
+# 2.1.5 Registrar país duplicado (probar conflicto)
+curl.exe -i -X POST "http://18.221.89.31/catalogo/api/v1/paises/" -H "Content-Type: application/json" -d "{\"codigo_iso\": \"COL\", \"nombre\": \"Colombia\", \"moneda_oficial\": \"COP\"}"
+
+-- 2.2 Categorías --
+# 2.2.1 Listar categorías
+curl.exe -i -X GET "http://18.221.89.31/catalogo/api/v1/categorias/"
+
+# 2.2.2 Listar categorías con header X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/catalogo/api/v1/categorias/" -H "X-Tenant-ID: cedi-funza"
+
+# 2.2.3 Crear categoría Mobiliario de Oficina
+curl.exe -i -X POST "http://18.221.89.31/catalogo/api/v1/categorias/" -H "Content-Type: application/json" -d "{\"nombre\": \"Mobiliario de Oficina\", \"descripcion\": \"Sillas, escritorios y archivadores corporativos\"}"
+
+# 2.2.4 Crear categoría Seguridad Industrial
+curl.exe -i -X POST "http://18.221.89.31/catalogo/api/v1/categorias/" -H "Content-Type: application/json" -d "{\"nombre\": \"Seguridad Industrial\", \"descripcion\": \"EPP, cascos, guantes y calzado de seguridad\"}"
+
+# 2.2.5 Crear categoría duplicada (probar conflicto)
+curl.exe -i -X POST "http://18.221.89.31/catalogo/api/v1/categorias/" -H "Content-Type: application/json" -d "{\"nombre\": \"Tecnología y Cómputo\", \"descripcion\": \"Duplicada\"}"
+
+-- 2.3 Productos --
+# 2.3.1 Listar todos los productos
+curl.exe -i -X GET "http://18.221.89.31/catalogo/api/v1/productos/"
+
+# 2.3.2 Filtrar productos por categoría 1 (Tecnología y Cómputo)
+curl.exe -i -X GET "http://18.221.89.31/catalogo/api/v1/productos/?id_categoria=1"
+
+# 2.3.3 Consultar producto por ID (id_producto=1)
+curl.exe -i -X GET "http://18.221.89.31/catalogo/api/v1/productos/1/"
+
+# 2.3.4 Consultar producto por SKU (SKU-04-001)
+curl.exe -i -X GET "http://18.221.89.31/catalogo/api/v1/productos/SKU-04-001/"
+
+# 2.3.5 Crear producto IMPORTADO con arancel
+curl.exe -i -X POST "http://18.221.89.31/catalogo/api/v1/productos/" -H "Content-Type: application/json" -d "{\"sku\": \"SKU-01-999\", \"nombre\": \"Switch Gestionable 24 Puertos Gigabit\", \"id_categoria\": 1, \"unidad_medida\": \"UNIDAD\", \"precio_lista\": 1450000.00, \"origen_comercial\": \"IMPORTADO\", \"importacion\": {\"id_pais_origen\": 3, \"partida_arancelaria\": \"8517.62.90\", \"porcentaje_arancel\": 10.00}}"
+
+
+================================================================================
+3. TERCEROS (/terceros) - 5 consultas por recurso
+================================================================================
+
+-- 3.1 Proveedores --
+# 3.1.1 Listar proveedores
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/proveedores/"
+
+# 3.1.2 Listar proveedores con header X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/proveedores/" -H "X-Tenant-ID: compras-cedi"
+
+# 3.1.3 Registrar proveedor nacional
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/proveedores/" -H "Content-Type: application/json" -d "{\"identificacion\": \"900999888-9\", \"razon_social\": \"Suministros Industriales del Centro S.A.S.\", \"id_pais\": 1, \"ciudad\": \"Bogotá\", \"correo\": \"ventas@suministrosdelcentro.co\", \"telefono\": \"6015559988\"}"
+
+# 3.1.4 Registrar proveedor internacional
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/proveedores/" -H "Content-Type: application/json" -d "{\"identificacion\": \"US-77441122\", \"razon_social\": \"Pacific Components Corp\", \"id_pais\": 2, \"ciudad\": \"Los Angeles\", \"correo\": \"sales@pacificcomp.com\", \"telefono\": \"+12135550199\"}"
+
+# 3.1.5 Registrar proveedor con país inexistente (probar error)
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/proveedores/" -H "Content-Type: application/json" -d "{\"identificacion\": \"900111000-0\", \"razon_social\": \"Proveedor Inválido\", \"id_pais\": 9999, \"ciudad\": \"Bogotá\", \"correo\": \"invalido@test.co\", \"telefono\": \"6010000000\"}"
+
+-- 3.2 Catálogo Producto-Proveedor --
+# 3.2.1 Listar productos del proveedor 1
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/proveedores/productos/?id_proveedor=1"
+
+# 3.2.2 Listar productos del proveedor 6 (internacional)
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/proveedores/productos/?id_proveedor=6"
+
+# 3.2.3 Error sin id_proveedor (400)
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/proveedores/productos/"
+
+# 3.2.4 Asociar producto 11 al proveedor 1
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/proveedores/productos/" -H "Content-Type: application/json" -d "{\"id_producto\": 11, \"id_proveedor\": 1, \"costo_referencia\": 185000.00, \"plazo_entrega_dias\": 4}"
+
+# 3.2.5 Asociar producto 12 al proveedor 6
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/proveedores/productos/" -H "Content-Type: application/json" -d "{\"id_producto\": 12, \"id_proveedor\": 6, \"costo_referencia\": 95000.00, \"plazo_entrega_dias\": 25}"
+
+-- 3.3 Segmentos de Clientes --
+# 3.3.1 Listar segmentos de clientes
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/segmentos/"
+
+# 3.3.2 Listar segmentos con X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/segmentos/" -H "X-Tenant-ID: ventas-nacional"
+
+# 3.3.3 Crear segmento MAYORISTA_VIP
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/segmentos/" -H "Content-Type: application/json" -d "{\"nombre_segmento\": \"MAYORISTA_VIP\", \"porcentaje_descuento_base\": 25.00, \"dias_plazo_maximo\": 75}"
+
+# 3.3.4 Crear segmento GOBIERNO
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/segmentos/" -H "Content-Type: application/json" -d "{\"nombre_segmento\": \"GOBIERNO\", \"porcentaje_descuento_base\": 12.00, \"dias_plazo_maximo\": 60}"
+
+# 3.3.5 Crear segmento con descuento inválido (>100)
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/segmentos/" -H "Content-Type: application/json" -d "{\"nombre_segmento\": \"INVALIDO\", \"porcentaje_descuento_base\": 150.00, \"dias_plazo_maximo\": 30}"
+
+-- 3.4 Clientes --
+# 3.4.1 Listar todos los clientes
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/clientes/"
+
+# 3.4.2 Detalle cliente nacional (id_cliente=1)
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/clientes/1/"
+
+# 3.4.3 Detalle cliente internacional (id_cliente=86)
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/clientes/86/"
+
+# 3.4.4 Registrar cliente nacional
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/clientes/" -H "Content-Type: application/json" -d "{\"id_segmento\": 2, \"tipo_documento\": \"NIT\", \"num_documento\": \"900888777-1\", \"nombre_completo\": \"Comercializadora Bogotá S.A.S.\", \"correo\": \"facturacion@comercialbogota.co\", \"telefono\": \"3105551122\", \"ambito_cliente\": \"NACIONAL\", \"cupo_credito\": 15000000.00}"
+
+# 3.4.5 Registrar cliente internacional
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/clientes/" -H "Content-Type: application/json" -d "{\"id_segmento\": 4, \"tipo_documento\": \"TAX_ID\", \"num_documento\": \"INT-TAX-9999\", \"nombre_completo\": \"Andes Export Partners LLC\", \"correo\": \"imports@andesexport.com\", \"telefono\": \"+13055550188\", \"ambito_cliente\": \"INTERNACIONAL\", \"cupo_credito\": 50000000.00, \"datos_internacionales\": {\"id_pais_residencia\": 2, \"codigo_tax_id\": \"INT-TAX-9999\", \"incoterm_habitual\": \"FOB\", \"exento_impuestos\": true}}"
+
+-- 3.5 Direcciones de Entrega (UUIDv7) --
+# 3.5.1 Listar direcciones del cliente 1
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/direcciones/?id_cliente=1"
+
+# 3.5.2 Listar direcciones del cliente 86
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/direcciones/?id_cliente=86"
+
+# 3.5.3 Error sin id_cliente (400)
+curl.exe -i -X GET "http://18.221.89.31/terceros/api/v1/direcciones/"
+
+# 3.5.4 Registrar nueva dirección principal para cliente 1 (Append-Only)
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/direcciones/" -H "Content-Type: application/json" -d "{\"id_cliente\": 1, \"ciudad\": \"Bogotá\", \"direccion_entrega\": \"Autopista Norte # 128-40 Bodega 4\", \"nombre_sucursal\": \"Bodega Autonorte\", \"es_principal\": true}"
+
+# 3.5.5 Registrar dirección secundaria para cliente 2
+curl.exe -i -X POST "http://18.221.89.31/terceros/api/v1/direcciones/" -H "Content-Type: application/json" -d "{\"id_cliente\": 2, \"ciudad\": \"Cali\", \"direccion_entrega\": \"Carrera 1 # 34-50\", \"nombre_sucursal\": \"Punto Cali Centro\", \"es_principal\": false}"
+
+
+================================================================================
+4. TRANSPORTE (/transporte) - 5 consultas por recurso
+================================================================================
+
+-- 4.1 Empresas Transportadoras --
+# 4.1.1 Listar empresas transportadoras
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/empresas/"
+
+# 4.1.2 Listar empresas con header X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/empresas/" -H "X-Tenant-ID: logistica-cedi"
+
+# 4.1.3 Registrar transportadora propia
+curl.exe -i -X POST "http://18.221.89.31/transporte/api/v1/empresas/" -H "Content-Type: application/json" -d "{\"identificacion\": \"900777666-5\", \"razon_social\": \"Carga Rápida Regional S.A.S.\", \"telefono\": \"6015557766\", \"correo\": \"despachos@cargarapida.co\", \"es_flota_propia\": true}"
+
+# 4.1.4 Registrar transportadora tercera
+curl.exe -i -X POST "http://18.221.89.31/transporte/api/v1/empresas/" -H "Content-Type: application/json" -d "{\"identificacion\": \"900666555-4\", \"razon_social\": \"Transporte Nacional Express S.A.\", \"telefono\": \"6015556655\", \"correo\": \"operacion@transnacional.co\", \"es_flota_propia\": false}"
+
+# 4.1.5 Registrar transportadora con correo duplicado (probar error)
+curl.exe -i -X POST "http://18.221.89.31/transporte/api/v1/empresas/" -H "Content-Type: application/json" -d "{\"identificacion\": \"900555111-1\", \"razon_social\": \"Duplicada\", \"telefono\": \"6018251100\", \"correo\": \"logistica@cedifunza.co\", \"es_flota_propia\": true}"
+
+-- 4.2 Vehículos --
+# 4.2.1 Listar vehículos de transportadora 1
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/vehiculos/?id_transportadora=1"
+
+# 4.2.2 Listar vehículos de transportadora 2
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/vehiculos/?id_transportadora=2"
+
+# 4.2.3 Error sin id_transportadora (400)
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/vehiculos/"
+
+# 4.2.4 Registrar vehículo FURGON en transportadora 1
+curl.exe -i -X POST "http://18.221.89.31/transporte/api/v1/vehiculos/" -H "Content-Type: application/json" -d "{\"id_transportadora\": 1, \"placa\": \"ABC-987\", \"tipo_vehiculo\": \"FURGON\", \"capacidad_kg\": 4200.00}"
+
+# 4.2.5 Registrar vehículo REFRIGERADO en transportadora 2
+curl.exe -i -X POST "http://18.221.89.31/transporte/api/v1/vehiculos/" -H "Content-Type: application/json" -d "{\"id_transportadora\": 2, \"placa\": \"DEF-654\", \"tipo_vehiculo\": \"REFRIGERADO\", \"capacidad_kg\": 7500.00}"
+
+-- 4.3 Conductores --
+# 4.3.1 Listar conductores de transportadora 1
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/conductores/?id_transportadora=1"
+
+# 4.3.2 Listar conductores de transportadora 3
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/conductores/?id_transportadora=3"
+
+# 4.3.3 Error sin id_transportadora (400)
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/conductores/"
+
+# 4.3.4 Registrar conductor categoría C3 en transportadora 1
+curl.exe -i -X POST "http://18.221.89.31/transporte/api/v1/conductores/" -H "Content-Type: application/json" -d "{\"id_transportadora\": 1, \"num_documento\": \"1099887766\", \"nombre_completo\": \"Carlos Alberto Ruiz Pardo\", \"categoria_licencia\": \"C3\", \"telefono\": \"3157778899\"}"
+
+# 4.3.5 Registrar conductor categoría C2 en transportadora 2
+curl.exe -i -X POST "http://18.221.89.31/transporte/api/v1/conductores/" -H "Content-Type: application/json" -d "{\"id_transportadora\": 2, \"num_documento\": \"1088776655\", \"nombre_completo\": \"Mario José Sánchez León\", \"categoria_licencia\": \"C2\", \"telefono\": \"3168889900\"}"
+
+-- 4.4 Despachos --
+# 4.4.1 Listar todos los despachos
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/despachos/"
+
+# 4.4.2 Consultar despacho por número de guía (GUIA-CMP-0001)
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/despachos/GUIA-CMP-0001/"
+
+# 4.4.3 Consultar despacho por UUID (despacho compra 1)
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/despachos/018f0000-0002-7000-8000-000000000001/"
+
+# 4.4.4 Consultar despacho por guía de transferencia (GUIA-TRF-0001)
+curl.exe -i -X GET "http://18.221.89.31/transporte/api/v1/despachos/GUIA-TRF-0001/"
+
+# 4.4.5 Programar un nuevo despacho
+curl.exe -i -X POST "http://18.221.89.31/transporte/api/v1/despachos/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009001\", \"id_vehiculo\": 1, \"id_conductor\": 1, \"numero_guia\": \"GUIA-TEST-9001\", \"tipo_operacion\": \"DESPACHO_VENTA\", \"modalidad_envio\": \"TERRESTRE_URBANO\", \"fecha_salida\": \"2026-11-26T08:00:00Z\", \"costo_flete\": 95000.00}"
+
+
+================================================================================
+5. COMPRAS (/compras) - 5 consultas por recurso
+================================================================================
+
+-- 5.1 Órdenes de Compra --
+# 5.1.1 Listar todas las órdenes de compra
+curl.exe -i -X GET "http://18.221.89.31/compras/api/v1/ordenes/"
+
+# 5.1.2 Detalle de orden de compra 1 (UUID)
+curl.exe -i -X GET "http://18.221.89.31/compras/api/v1/ordenes/018f0000-0003-7000-8000-000000000001/"
+
+# 5.1.3 Detalle de orden de compra 2 (UUID)
+curl.exe -i -X GET "http://18.221.89.31/compras/api/v1/ordenes/018f0000-0003-7000-8000-000000000002/"
+
+# 5.1.4 Consultar orden con UUID inexistente (404)
+curl.exe -i -X GET "http://18.221.89.31/compras/api/v1/ordenes/018f0000-0003-7000-8000-ffffffffffff/"
+
+# 5.1.5 Emitir nueva orden de compra
+curl.exe -i -X POST "http://18.221.89.31/compras/api/v1/ordenes/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009002\", \"id_proveedor\": 1, \"id_almacen_destino\": 5, \"id_empleado\": 5, \"fecha_estimada\": \"2026-12-05\", \"items\": [{\"id_producto\": 1, \"cantidad_solicitada\": 20, \"costo_unitario\": 2470000.00}]}"
+
+-- 5.2 Recepciones de Compra --
+# 5.2.1 Registrar recepción en rampa (aceptada total)
+curl.exe -i -X POST "http://18.221.89.31/compras/api/v1/recepciones/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000000065\", \"id_orden_compra\": \"018f0000-0003-7000-8000-000000000001\", \"id_despacho\": \"018f0000-0002-7000-8000-000000000001\", \"estado\": \"ACEPTADA_TOTAL\", \"items\": [{\"id_producto\": 4, \"cantidad_recibida\": 100}]}"
+
+# 5.2.2 Registrar recepción parcial
+curl.exe -i -X POST "http://18.221.89.31/compras/api/v1/recepciones/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000000066\", \"id_orden_compra\": \"018f0000-0003-7000-8000-000000000002\", \"id_despacho\": \"018f0000-0002-7000-8000-000000000002\", \"estado\": \"ACEPTADA_PARCIAL\", \"items\": [{\"id_producto\": 7, \"cantidad_recibida\": 50}]}"
+
+# 5.2.3 Registrar recepción con cantidad cero (probar validación 400)
+curl.exe -i -X POST "http://18.221.89.31/compras/api/v1/recepciones/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000000067\", \"id_orden_compra\": \"018f0000-0003-7000-8000-000000000001\", \"id_despacho\": \"018f0000-0002-7000-8000-000000000001\", \"estado\": \"ACEPTADA_TOTAL\", \"items\": [{\"id_producto\": 4, \"cantidad_recibida\": 0}]}"
+
+# 5.2.4 Registrar recepción con orden inexistente (probar error)
+curl.exe -i -X POST "http://18.221.89.31/compras/api/v1/recepciones/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000000068\", \"id_orden_compra\": \"018f0000-0003-7000-8000-ffffffffffff\", \"id_despacho\": \"018f0000-0002-7000-8000-000000000001\", \"estado\": \"ACEPTADA_TOTAL\", \"items\": [{\"id_producto\": 4, \"cantidad_recibida\": 10}]}"
+
+# 5.2.5 Registrar recepción con header X-Tenant-ID
+curl.exe -i -X POST "http://18.221.89.31/compras/api/v1/recepciones/" -H "Content-Type: application/json" -H "X-Tenant-ID: cedi-funza" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000000069\", \"id_orden_compra\": \"018f0000-0003-7000-8000-000000000003\", \"id_despacho\": \"018f0000-0002-7000-8000-000000000003\", \"estado\": \"ACEPTADA_TOTAL\", \"items\": [{\"id_producto\": 10, \"cantidad_recibida\": 100}]}"
+
+
+================================================================================
+6. INVENTARIOS (/inventarios) - 5 consultas por recurso
+================================================================================
+
+-- 6.1 Stock / Inventario --
+# 6.1.1 Consultar stock por sede 1 (Bogotá)
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/inventarios/?id_sede=1"
+
+# 6.1.2 Consultar stock por sede 5 (CEDI Funza)
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/inventarios/?id_sede=5"
+
+# 6.1.3 Consultar stock por almacén 1
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/inventarios/?id_almacen=1"
+
+# 6.1.4 Inicializar stock de producto en almacén
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/inventarios/" -H "Content-Type: application/json" -d "{\"id_sede\": 1, \"id_almacen\": 1, \"id_producto\": 80, \"id_ubicacion\": 1, \"existencia_fisica\": 50, \"stock_minimo\": 10}"
+
+# 6.1.5 Error sin id_sede ni id_almacen (400)
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/inventarios/"
+
+-- 6.2 Reservar y Liberar Stock (Saga) --
+# 6.2.1 Reservar stock en sede 1, almacén 1, producto 1
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/inventarios/reservar/" -H "Content-Type: application/json" -d "{\"id_sede\": 1, \"id_almacen\": 1, \"id_producto\": 1, \"cantidad\": 2, \"id_relacion\": \"018f0000-000a-7000-8000-000000009010\"}"
+
+# 6.2.2 Reservar stock en sede 5 (CEDI Funza), almacén 5, producto 1
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/inventarios/reservar/" -H "Content-Type: application/json" -d "{\"id_sede\": 5, \"id_almacen\": 5, \"id_producto\": 1, \"cantidad\": 5, \"id_relacion\": \"018f0000-000a-7000-8000-000000009011\"}"
+
+# 6.2.3 Liberar reserva de stock (rollback)
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/inventarios/liberar/" -H "Content-Type: application/json" -d "{\"id_sede\": 1, \"id_almacen\": 1, \"id_producto\": 1, \"cantidad\": 2, \"id_relacion\": \"018f0000-000a-7000-8000-000000009010\"}"
+
+# 6.2.4 Liberar reserva en sede 5
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/inventarios/liberar/" -H "Content-Type: application/json" -d "{\"id_sede\": 5, \"id_almacen\": 5, \"id_producto\": 1, \"cantidad\": 5, \"id_relacion\": \"018f0000-000a-7000-8000-000000009011\"}"
+
+# 6.2.5 Reservar cantidad inválida (0) para probar 400
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/inventarios/reservar/" -H "Content-Type: application/json" -d "{\"id_sede\": 1, \"id_almacen\": 1, \"id_producto\": 1, \"cantidad\": 0, \"id_relacion\": \"018f0000-000a-7000-8000-000000009012\"}"
+
+-- 6.3 Transferencias entre Bodegas --
+# 6.3.1 Listar todas las transferencias
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/transferencias/"
+
+# 6.3.2 Listar transferencias con header X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/transferencias/" -H "X-Tenant-ID: logistica-cedi"
+
+# 6.3.3 Crear transferencia desde CEDI (almacén 5) hacia Bogotá (almacén 1)
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/transferencias/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009020\", \"id_almacen_origen\": 5, \"id_almacen_destino\": 1, \"id_despacho\": \"018f0000-0002-7000-8000-000000000065\", \"items\": [{\"id_producto\": 1, \"cantidad_enviada\": 10}]}"
+
+# 6.3.4 Crear transferencia desde CEDI (almacén 5) hacia Cali (almacén 2)
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/transferencias/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009021\", \"id_almacen_origen\": 5, \"id_almacen_destino\": 2, \"id_despacho\": \"018f0000-0002-7000-8000-000000000066\", \"items\": [{\"id_producto\": 2, \"cantidad_enviada\": 8}]}"
+
+# 6.3.5 Crear transferencia con mismo origen y destino (probar error)
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/transferencias/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009022\", \"id_almacen_origen\": 1, \"id_almacen_destino\": 1, \"id_despacho\": \"018f0000-0002-7000-8000-000000000065\", \"items\": [{\"id_producto\": 1, \"cantidad_enviada\": 5}]}"
+
+-- 6.4 Ajustes de Inventario --
+# 6.4.1 Listar ajustes de Sede 1
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/ajustes/?id_sede=1"
+
+# 6.4.2 Listar ajustes de Sede 5 (CEDI Funza)
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/ajustes/?id_sede=5"
+
+# 6.4.3 Error sin id_sede (400)
+curl.exe -i -X GET "http://18.221.89.31/inventarios/api/v1/ajustes/"
+
+# 6.4.4 Registrar ajuste MERMA_AVERIA en Sede 1
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/ajustes/" -H "Content-Type: application/json" -d "{\"id_sede\": 1, \"id_almacen\": 1, \"id_producto\": 17, \"tipo_ajuste\": \"MERMA_AVERIA\", \"cantidad_ajustada\": 1, \"justificacion\": \"Golpe leve en embalaje durante acomodo\"}"
+
+# 6.4.5 Registrar ajuste SOBRANTE_CONTEO en Sede 5
+curl.exe -i -X POST "http://18.221.89.31/inventarios/api/v1/ajustes/" -H "Content-Type: application/json" -d "{\"id_sede\": 5, \"id_almacen\": 5, \"id_producto\": 17, \"tipo_ajuste\": \"SOBRANTE_CONTEO\", \"cantidad_ajustada\": 2, \"justificacion\": \"Sobrante detectado en conteo cíclico CEDI\"}"
+
+
+================================================================================
+7. VENTAS (/ventas) - 5 consultas por recurso
+================================================================================
+
+-- 7.1 Pedidos de Venta --
+# 7.1.1 Listar todos los pedidos
+curl.exe -i -X GET "http://18.221.89.31/ventas/api/v1/pedidos/"
+
+# 7.1.2 Filtrar pedidos por Sede 1 (Bogotá)
+curl.exe -i -X GET "http://18.221.89.31/ventas/api/v1/pedidos/?id_sede=1"
+
+# 7.1.3 Detalle de pedido 1 (UUID)
+curl.exe -i -X GET "http://18.221.89.31/ventas/api/v1/pedidos/018f0000-0006-7000-8000-000000000001/?id_sede=1"
+
+# 7.1.4 Confirmar pedido 10 (que está en PENDIENTE)
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/pedidos/018f0000-0006-7000-8000-00000000000a/confirmar/" -H "Content-Type: application/json" -d "{\"id_sede\": 1}"
+
+# 7.1.5 Crear pedido nuevo (inicia Saga)
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/pedidos/" -H "Content-Type: application/json" -d "{\"id_sede\": 1, \"id_relacion\": \"018f0000-000a-7000-8000-000000009030\", \"id_almacen\": 1, \"id_cliente\": 1, \"id_direccion_entrega\": \"018f0000-0001-7000-8000-000000000001\", \"id_empleado\": 3, \"items\": [{\"id_producto\": 1, \"cantidad\": 1, \"precio_unitario\": 3800000.00}]}"
+
+# 7.1.6 Ejecutar rollback de pedido por id_relacion
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/pedidos/rollback/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009030\"}"
+
+-- 7.2 Pagos --
+# 7.2.1 Listar pagos de pedido 1
+curl.exe -i -X GET "http://18.221.89.31/ventas/api/v1/pagos/?id_pedido=018f0000-0006-7000-8000-000000000001"
+
+# 7.2.2 Listar pagos de pedido 5
+curl.exe -i -X GET "http://18.221.89.31/ventas/api/v1/pagos/?id_pedido=018f0000-0006-7000-8000-000000000005"
+
+# 7.2.3 Error sin id_pedido (400)
+curl.exe -i -X GET "http://18.221.89.31/ventas/api/v1/pagos/"
+
+# 7.2.4 Registrar pago por TRANSFERENCIA
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/pagos/" -H "Content-Type: application/json" -d "{\"id_pedido\": \"018f0000-0006-7000-8000-00000000000a\", \"id_sede\": 1, \"valor\": 325000.00, \"medio_pago\": \"TRANSFERENCIA\"}"
+
+# 7.2.5 Registrar pago por EFECTIVO
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/pagos/" -H "Content-Type: application/json" -d "{\"id_pedido\": \"018f0000-0006-7000-8000-000000000019\", \"id_sede\": 1, \"valor\": 325000.00, \"medio_pago\": \"EFECTIVO\"}"
+
+-- 7.3 Devoluciones --
+# 7.3.1 Devolución por DEFECTO_FABRICA (id_motivo=1)
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/devoluciones/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009040\", \"id_pedido\": \"018f0000-0006-7000-8000-000000000001\", \"id_sede\": 1, \"id_motivo\": 1, \"items\": [{\"id_producto\": 3, \"cantidad\": 1, \"condicion_producto\": \"DEFECTUOSO\"}]}"
+
+# 7.3.2 Devolución por DESISTIMIENTO_CLIENTE (id_motivo=5)
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/devoluciones/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009041\", \"id_pedido\": \"018f0000-0006-7000-8000-000000000002\", \"id_sede\": 1, \"id_motivo\": 5, \"items\": [{\"id_producto\": 5, \"cantidad\": 1, \"condicion_producto\": \"APTO_REVENTA\"}]}"
+
+# 7.3.3 Devolución por AVERIA_ENTREGA (id_motivo=2)
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/devoluciones/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009042\", \"id_pedido\": \"018f0000-0006-7000-8000-000000000003\", \"id_sede\": 1, \"id_motivo\": 2, \"items\": [{\"id_producto\": 7, \"cantidad\": 1, \"condicion_producto\": \"AVERIADO\"}]}"
+
+# 7.3.4 Devolución con cantidad inválida (0) para probar 400
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/devoluciones/" -H "Content-Type: application/json" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009043\", \"id_pedido\": \"018f0000-0006-7000-8000-000000000001\", \"id_sede\": 1, \"id_motivo\": 1, \"items\": [{\"id_producto\": 3, \"cantidad\": 0, \"condicion_producto\": \"DEFECTUOSO\"}]}"
+
+# 7.3.5 Devolución con header X-Tenant-ID
+curl.exe -i -X POST "http://18.221.89.31/ventas/api/v1/devoluciones/" -H "Content-Type: application/json" -H "X-Tenant-ID: pos-bogota" -d "{\"id_relacion\": \"018f0000-000a-7000-8000-000000009044\", \"id_pedido\": \"018f0000-0006-7000-8000-000000000004\", \"id_sede\": 1, \"id_motivo\": 3, \"items\": [{\"id_producto\": 9, \"cantidad\": 1, \"condicion_producto\": \"APTO_REVENTA\"}]}"
+
+
+================================================================================
+8. IDENTIDAD Y ACCESOS (/identidad) - 5 consultas por recurso
+================================================================================
+
+-- 8.1 Autenticación --
+# 8.1.1 Login con usuario admin_carlos
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/login/" -H "Content-Type: application/json" -d "{\"nombre_usuario\": \"admin_carlos\", \"password\": \"pass1\", \"tenant_id\": \"default-tenant\"}"
+
+# 8.1.2 Login con usuario auditor (audit_diana)
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/login/" -H "Content-Type: application/json" -d "{\"nombre_usuario\": \"audit_diana\", \"password\": \"pass18\", \"tenant_id\": \"default-tenant\"}"
+
+# 8.1.3 Login con credenciales inválidas (probar 401/400)
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/login/" -H "Content-Type: application/json" -d "{\"nombre_usuario\": \"admin_carlos\", \"password\": \"clave_incorrecta\", \"tenant_id\": \"default-tenant\"}"
+
+# 8.1.4 Verify JWT con token válido
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auth/verify/" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.1.5 Verify JWT sin token (probar 401/403)
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auth/verify/"
+
+-- 8.2 Empleados (Requiere rol Administrador) --
+# 8.2.1 Listar todos los empleados
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/empleados/" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.2.2 Filtrar empleados de Sede 1
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/empleados/?id_sede=1" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.2.3 Filtrar empleados de Sede 5 (CEDI Funza)
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/empleados/?id_sede=5" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.2.4 Registrar nuevo empleado
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/empleados/" -H "Content-Type: application/json" -H "Authorization: Bearer TU_JWT_AQUI" -d "{\"id_sede\": 1, \"num_documento\": \"1099112233\", \"nombre_completo\": \"Sofía Alejandra Pardo Díaz\", \"cargo\": \"Analista de Operaciones\", \"correo\": \"spardo@empresa.com.co\"}"
+
+# 8.2.5 Listar empleados sin JWT (probar acceso denegado)
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/empleados/"
+
+-- 8.3 Usuarios (Requiere rol Administrador) --
+# 8.3.1 Listar usuarios
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/usuarios/" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.3.2 Listar usuarios con header X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/usuarios/" -H "Authorization: Bearer TU_JWT_AQUI" -H "X-Tenant-ID: admin-seguridad"
+
+# 8.3.3 Crear usuario para empleado
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/usuarios/" -H "Content-Type: application/json" -H "Authorization: Bearer TU_JWT_AQUI" -d "{\"id_empleado\": 3, \"nombre_usuario\": \"vend_felipe_2\", \"password\": \"ClaveSegura123\", \"rol\": \"VENDEDOR\"}"
+
+# 8.3.4 Crear usuario con rol inválido (probar 400)
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/usuarios/" -H "Content-Type: application/json" -H "Authorization: Bearer TU_JWT_AQUI" -d "{\"id_empleado\": 3, \"nombre_usuario\": \"mal_rol\", \"password\": \"ClaveSegura123\", \"rol\": \"ROL_INEXISTENTE\"}"
+
+# 8.3.5 Listar usuarios sin JWT (probar acceso denegado)
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/usuarios/"
+
+-- 8.4 Auditoría (Requiere rol Auditor o Administrador) --
+# 8.4.1 Listar logs de auditoría recientes
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auditoria/" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.4.2 Filtrar auditoría por id_usuario=1
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auditoria/?id_usuario=1" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.4.3 Filtrar auditoría por id_usuario=18 (audit_diana)
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auditoria/?id_usuario=18" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.4.4 Consultar auditoría con X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auditoria/" -H "Authorization: Bearer TU_JWT_AQUI" -H "X-Tenant-ID: auditoria-forense"
+
+# 8.4.5 Consultar auditoría sin JWT (probar acceso denegado)
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auditoria/"
+
+
+================================================================================
+9. REPORTES CORPORATIVOS (/reportes) - 5 consultas por recurso
+================================================================================
+
+-- 9.1 Reportes de Ventas: KPIs --
+# 9.1.1 KPIs consolidados de ventas (todas las sedes)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/kpis/"
+
+# 9.1.2 KPIs de ventas Sede 1 (Bogotá)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/kpis/?id_sede=1"
+
+# 9.1.3 KPIs de ventas Sede 2 (Cali)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/kpis/?id_sede=2"
+
+# 9.1.4 KPIs de ventas Sede 3 (Barranquilla)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/kpis/?id_sede=3"
+
+# 9.1.5 KPIs de ventas Sede 4 (Medellín)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/kpis/?id_sede=4"
+
+-- 9.2 Reportes de Ventas: Pedidos Consolidados --
+# 9.2.1 Listado consolidado de pedidos multi-sede
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/pedidos/"
+
+# 9.2.2 Listado consolidado de pedidos Sede 1
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/pedidos/?id_sede=1"
+
+# 9.2.3 Listado consolidado de pedidos Sede 2
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/pedidos/?id_sede=2"
+
+# 9.2.4 Listado consolidado de pedidos Sede 3
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/pedidos/?id_sede=3"
+
+# 9.2.5 Listado consolidado de pedidos Sede 4
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/ventas/pedidos/?id_sede=4"
+
+-- 9.3 Reportes de Inventarios: KPIs --
+# 9.3.1 KPIs consolidados de inventarios
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/kpis/"
+
+# 9.3.2 KPIs de inventarios Sede 1
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/kpis/?id_sede=1"
+
+# 9.3.3 KPIs de inventarios Sede 4
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/kpis/?id_sede=4"
+
+# 9.3.4 KPIs de inventarios Sede 5 (CEDI Funza)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/kpis/?id_sede=5"
+
+# 9.3.5 KPIs de inventarios con header X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/kpis/" -H "X-Tenant-ID: gerencia-general"
+
+-- 9.4 Reportes de Inventarios: Consolidado Multi-Sede --
+# 9.4.1 Inventario consolidado multi-sede
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/consolidado/"
+
+# 9.4.2 Inventario consolidado Sede 1
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/consolidado/?id_sede=1"
+
+# 9.4.3 Inventario consolidado Sede 2
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/consolidado/?id_sede=2"
+
+# 9.4.4 Inventario consolidado Sede 3
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/consolidado/?id_sede=3"
+
+# 9.4.5 Inventario consolidado Sede 5 (CEDI Funza)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/consolidado/?id_sede=5"
+
+-- 9.5 Reportes de Inventarios: Alertas Bajo Stock Mínimo --
+# 9.5.1 Alertas de productos bajo stock mínimo (general)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/alertas/"
+
+# 9.5.2 Alertas bajo stock mínimo Sede 1
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/alertas/?id_sede=1"
+
+# 9.5.3 Alertas bajo stock mínimo Sede 2
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/alertas/?id_sede=2"
+
+# 9.5.4 Alertas bajo stock mínimo Sede 5 (CEDI Funza)
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/alertas/?id_sede=5"
+
+# 9.5.5 Alertas bajo stock mínimo con header X-Tenant-ID
+curl.exe -i -X GET "http://18.221.89.31/reportes/api/v1/inventarios/alertas/" -H "X-Tenant-ID: abastecimiento"
