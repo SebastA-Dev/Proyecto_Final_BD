@@ -2,11 +2,17 @@
 Modelos Django ORM para el esquema 'inventarios'.
 Reflejan las tablas particionadas por sede: inventarios, transferencias, detalle_transferencia y ajustes_inventario.
 """
-from django.db import models
+import os
+import sys
 import uuid
+from django.db import models
+
+IS_TESTING = 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True'
+
 
 class ItemInventarioModel(models.Model):
-    id_sede = models.IntegerField(null=False)  # FHP List Partitioning
+    pk = models.CompositePrimaryKey('id_sede', 'id_almacen', 'id_producto')
+    id_sede = models.IntegerField(null=False)  # FHP List Partitioning (1..5)
     id_almacen = models.IntegerField(null=False)  # REF infraestructura.almacenes
     id_producto = models.IntegerField(null=False)  # REF catalogo.productos
     id_ubicacion = models.IntegerField(null=False)  # REF infraestructura.ubicaciones_almacen
@@ -16,8 +22,8 @@ class ItemInventarioModel(models.Model):
     fecha_actualizacion = models.DateTimeField(auto_now=True)
 
     class Meta:
-        db_table = 'inventarios_inventarios'
-        unique_together = ('id_sede', 'id_almacen', 'id_producto')
+        managed = IS_TESTING
+        db_table = 'inventarios'
         verbose_name = 'Item de Inventario'
         verbose_name_plural = 'Items de Inventario'
 
@@ -46,12 +52,14 @@ class TransferenciaModel(models.Model):
     rechazo = models.BooleanField(default=False, null=False)
 
     class Meta:
-        db_table = 'inventarios_transferencias'
+        managed = IS_TESTING
+        db_table = 'transferencias'
         verbose_name = 'Transferencia de Inventario'
         verbose_name_plural = 'Transferencias de Inventario'
 
 
 class DetalleTransferenciaModel(models.Model):
+    pk = models.CompositePrimaryKey('id_transferencia', 'id_producto')
     id_transferencia = models.ForeignKey(
         TransferenciaModel,
         on_delete=models.CASCADE,
@@ -63,15 +71,16 @@ class DetalleTransferenciaModel(models.Model):
     cantidad_recibida = models.IntegerField(default=0, null=False)
 
     class Meta:
-        db_table = 'inventarios_detalle_transferencia'
-        unique_together = ('id_transferencia', 'id_producto')
+        managed = IS_TESTING
+        db_table = 'detalle_transferencia'
         verbose_name = 'Detalle de Transferencia'
         verbose_name_plural = 'Detalles de Transferencia'
 
 
 class AjusteInventarioModel(models.Model):
-    id_ajuste = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    id_sede = models.IntegerField(null=False)  # FHP
+    pk = models.CompositePrimaryKey('id_ajuste', 'id_sede')
+    id_ajuste = models.UUIDField(default=uuid.uuid4, editable=False)
+    id_sede = models.IntegerField(null=False)  # FHP (1..5)
     id_almacen = models.IntegerField(null=False)
     id_producto = models.IntegerField(null=False)
     id_empleado_autoriza = models.IntegerField(null=False)  # REF identidad.empleados
@@ -98,7 +107,8 @@ class AjusteInventarioModel(models.Model):
     rechazo = models.BooleanField(default=False, null=False)
 
     class Meta:
-        db_table = 'inventarios_ajustes_inventario'
+        managed = IS_TESTING
+        db_table = 'ajustes_inventario'
         verbose_name = 'Ajuste de Inventario'
         verbose_name_plural = 'Ajustes de Inventario'
         ordering = ['-fecha_ajuste']

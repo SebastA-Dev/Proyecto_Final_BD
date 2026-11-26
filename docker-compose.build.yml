@@ -1,0 +1,90 @@
+services:
+  infraestructura:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-infraestructura:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_infraestructura
+
+  catalogo:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-catalogo:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_catalogo
+
+  terceros:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-terceros:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_terceros
+
+  transporte:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-transporte:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_transporte
+
+  compras:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-compras:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_compras
+
+  inventarios:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-inventarios:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_inventarios
+
+  ventas:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-ventas:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_ventas
+
+  identidad:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-identidad:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_identidad
+
+  reportes:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-reportes:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64
+      args:
+        SERVICE_NAME: svc_reportes

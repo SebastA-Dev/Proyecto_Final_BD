@@ -2,8 +2,13 @@
 Modelos Django ORM para el esquema 'compras'.
 Reflejan las tablas: ordenes_compra, detalle_orden_compra, recepciones_compra y detalle_recepcion.
 """
-from django.db import models
+import os
+import sys
 import uuid
+from django.db import models
+
+IS_TESTING = 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True'
+
 
 class OrdenCompraModel(models.Model):
     id_orden_compra = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -27,13 +32,15 @@ class OrdenCompraModel(models.Model):
     rechazo = models.BooleanField(default=False, null=False)
 
     class Meta:
-        db_table = 'compras_ordenes_compra'
+        managed = IS_TESTING
+        db_table = 'ordenes_compra'
         verbose_name = 'Orden de Compra'
         verbose_name_plural = 'Órdenes de Compra'
         ordering = ['-fecha_orden']
 
 
 class DetalleOrdenCompraModel(models.Model):
+    pk = models.CompositePrimaryKey('id_orden_compra', 'id_producto')
     id_orden_compra = models.ForeignKey(
         OrdenCompraModel,
         on_delete=models.CASCADE,
@@ -45,8 +52,8 @@ class DetalleOrdenCompraModel(models.Model):
     costo_unitario = models.DecimalField(max_digits=12, decimal_places=2, null=False)
 
     class Meta:
-        db_table = 'compras_detalle_orden_compra'
-        unique_together = ('id_orden_compra', 'id_producto')
+        managed = IS_TESTING
+        db_table = 'detalle_orden_compra'
         verbose_name = 'Detalle de Orden de Compra'
         verbose_name_plural = 'Detalles de Orden de Compra'
 
@@ -75,13 +82,15 @@ class RecepcionCompraModel(models.Model):
     rechazo = models.BooleanField(default=False, null=False)
 
     class Meta:
-        db_table = 'compras_recepciones_compra'
+        managed = IS_TESTING
+        db_table = 'recepciones_compra'
         verbose_name = 'Recepción de Compra'
         verbose_name_plural = 'Recepciones de Compra'
         ordering = ['-fecha_recepcion']
 
 
 class DetalleRecepcionModel(models.Model):
+    pk = models.CompositePrimaryKey('id_recepcion', 'id_producto')
     id_recepcion = models.ForeignKey(
         RecepcionCompraModel,
         on_delete=models.CASCADE,
@@ -92,7 +101,7 @@ class DetalleRecepcionModel(models.Model):
     cantidad_recibida = models.IntegerField(null=False)
 
     class Meta:
-        db_table = 'compras_detalle_recepcion'
-        unique_together = ('id_recepcion', 'id_producto')
+        managed = IS_TESTING
+        db_table = 'detalle_recepcion'
         verbose_name = 'Detalle de Recepción'
         verbose_name_plural = 'Detalles de Recepción'

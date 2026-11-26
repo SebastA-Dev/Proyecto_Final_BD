@@ -4,8 +4,9 @@ Arquitectura DDD - SaaS Multi-tenant
 Esquema de BD asignado: ventas
 """
 import os
-import sys
 from pathlib import Path
+
+from shared_kernel.infrastructure.db_config import build_database_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -17,7 +18,6 @@ INSTALLED_APPS = [
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
-    'django.contrib.messages',
     'rest_framework',
     'svc_ventas.infrastructure.persistence.apps.PersistenceConfig',
 ]
@@ -26,9 +26,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'svc_ventas.interfaces.middleware.tenant.TenantContextMiddleware',
-    'svc_ventas.interfaces.middleware.auth.AuthenticationContextMiddleware',
+    'shared_kernel.infrastructure.django_middleware.UnifiedTenantAuthMiddleware',
 ]
 
 ROOT_URLCONF = 'svc_ventas.config.urls'
@@ -37,27 +35,21 @@ TEMPLATES = []
 WSGI_APPLICATION = 'svc_ventas.config.wsgi.application'
 ASGI_APPLICATION = 'svc_ventas.config.asgi.application'
 
-if 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True':
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': ':memory:',
-        }
-    }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('DB_NAME', 'ProyectoBD'),
-            'USER': os.environ.get('DB_USER', 'postgres'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
-            'HOST': os.environ.get('DB_HOST', 'localhost'),
-            'PORT': os.environ.get('DB_PORT', '5432'),
-            'OPTIONS': {
-                'options': '-c search_path=ventas,public'
-            }
-        }
-    }
+DATABASES = {
+    'default': build_database_config('ventas')
+}
+
+REST_FRAMEWORK = {
+    'DEFAULT_RENDERER_CLASSES': [
+        'rest_framework.renderers.JSONRenderer',
+    ],
+    'DEFAULT_PARSER_CLASSES': [
+        'rest_framework.parsers.JSONParser',
+    ],
+}
+
+USE_X_FORWARDED_HOST = True
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 LANGUAGE_CODE = 'es-co'
 TIME_ZONE = 'America/Bogota'

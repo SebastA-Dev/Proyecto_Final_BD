@@ -2,7 +2,12 @@
 Modelos Django ORM para el esquema 'infraestructura'.
 Reflejan con exactitud las tablas: sedes, horarios_operacion_sede, almacenes y ubicaciones_almacen.
 """
+import os
+import sys
 from django.db import models
+
+IS_TESTING = 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True'
+
 
 class SedeModel(models.Model):
     id_sede = models.AutoField(primary_key=True)
@@ -30,7 +35,8 @@ class SedeModel(models.Model):
     )
 
     class Meta:
-        db_table = 'infraestructura_sedes'
+        managed = IS_TESTING
+        db_table = 'sedes'
         verbose_name = 'Sede'
         verbose_name_plural = 'Sedes'
 
@@ -58,7 +64,8 @@ class HorarioOperacionModel(models.Model):
     )
 
     class Meta:
-        db_table = 'infraestructura_horarios_operacion'
+        managed = IS_TESTING
+        db_table = 'horarios_operacion_sede'
         unique_together = ('id_sede', 'dia_semana')
         verbose_name = 'Horario de Operación'
         verbose_name_plural = 'Horarios de Operación'
@@ -95,7 +102,8 @@ class AlmacenModel(models.Model):
     )
 
     class Meta:
-        db_table = 'infraestructura_almacenes'
+        managed = IS_TESTING
+        db_table = 'almacenes'
         unique_together = ('id_sede', 'nombre')
         verbose_name = 'Almacén'
         verbose_name_plural = 'Almacenes'
@@ -132,7 +140,8 @@ class UbicacionAlmacenModel(models.Model):
     )
 
     class Meta:
-        db_table = 'infraestructura_ubicaciones_almacen'
+        managed = IS_TESTING
+        db_table = 'ubicaciones_almacen'
         unique_together = ('id_almacen', 'codigo_pasillo_estante')
         verbose_name = 'Ubicación de Almacén'
         verbose_name_plural = 'Ubicaciones de Almacén'

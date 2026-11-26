@@ -1,0 +1,115 @@
+================================================================================
+ENDPOINTS - MICROSERVICIO DE INFRAESTRUCTURA (svc_infraestructura)
+================================================================================
+
+URLs BASE
+---------
+- Vía Nginx en AWS EC2 (público, puerto 80): http://<IP_EC2>/infraestructura
+- Directo al contenedor / local (puerto 8001): http://localhost:8001
+- Headers opcionales:
+    Authorization: Bearer <JWT>
+    X-Tenant-ID: <tenant>
+
+--------------------------------------------------------------------------------
+1. HEALTHCHECK
+--------------------------------------------------------------------------------
+[GET] /health/
+  Nginx: /infraestructura/health/
+  Códigos: 200 OK
+  Respuesta:
+    {"status": "ok", "service": "svc_infraestructura", "schema": "infraestructura"}
+
+[GET] /api/v1/health/
+  Nginx: /infraestructura/api/v1/health/
+  Códigos: 200 OK
+
+--------------------------------------------------------------------------------
+2. SEDES
+--------------------------------------------------------------------------------
+[GET] /api/v1/sedes/
+  Nginx: /infraestructura/api/v1/sedes/
+  Descripción: Lista todas las sedes registradas.
+  Códigos: 200 OK
+
+[GET] /api/v1/sedes/<id_sede>/
+  Nginx: /infraestructura/api/v1/sedes/<id_sede>/
+  Descripción: Obtiene el detalle de una sede por su ID.
+  Códigos: 200 OK, 404 Not Found
+
+[POST] /api/v1/sedes/
+  Nginx: /infraestructura/api/v1/sedes/
+  Descripción: Crea una nueva sede.
+  Códigos: 201 Created, 400 Bad Request, 409 Conflict
+  Body JSON:
+    {
+      "nombre": "Sede Norte",
+      "ciudad": "Bogotá",
+      "direccion": "Calle 170 # 45-10",
+      "tipo_sede": "PUNTO_VENTA",
+      "telefono_contacto": "6015550101"
+    }
+  Valores permitidos en tipo_sede: PUNTO_VENTA | CENTRO_DISTRIBUCION | MIXTA
+
+--------------------------------------------------------------------------------
+3. HORARIOS DE OPERACIÓN
+--------------------------------------------------------------------------------
+[GET] /api/v1/horarios/?id_sede=<int>
+  Nginx: /infraestructura/api/v1/horarios/?id_sede=<int>
+  Descripción: Lista los horarios de una sede (query param id_sede obligatorio).
+  Códigos: 200 OK, 400 Bad Request
+
+[POST] /api/v1/horarios/
+  Nginx: /infraestructura/api/v1/horarios/
+  Descripción: Asigna horario a un día de la semana para una sede.
+  Códigos: 201 Created, 400 Bad Request, 404 Not Found, 409 Conflict
+  Body JSON:
+    {
+      "id_sede": 1,
+      "dia_semana": 1,
+      "hora_apertura": "08:00:00",
+      "hora_cierre": "18:00:00",
+      "permite_recepcion_carga": true
+    }
+  Reglas: dia_semana entre 1 y 7; permite_recepcion_carga opcional (default: true).
+
+--------------------------------------------------------------------------------
+4. ALMACENES
+--------------------------------------------------------------------------------
+[GET] /api/v1/almacenes/?id_sede=<int>
+  Nginx: /infraestructura/api/v1/almacenes/?id_sede=<int>
+  Descripción: Lista los almacenes de una sede (enviar siempre ?id_sede=<int>).
+  Códigos: 200 OK
+
+[POST] /api/v1/almacenes/
+  Nginx: /infraestructura/api/v1/almacenes/
+  Descripción: Crea un almacén dentro de una sede.
+  Códigos: 201 Created, 400 Bad Request, 404 Not Found, 409 Conflict
+  Body JSON:
+    {
+      "id_sede": 1,
+      "nombre": "Bodega Central A",
+      "tipo_almacen": "PRINCIPAL",
+      "area_metros_cuadrados": "450.50"
+    }
+  Valores permitidos en tipo_almacen: PRINCIPAL | DESPACHO | CUARENTENA | TRANSITO
+
+--------------------------------------------------------------------------------
+5. UBICACIONES DE ALMACÉN (SLOTTING)
+--------------------------------------------------------------------------------
+[GET] /api/v1/ubicaciones/?id_almacen=<int>
+  Nginx: /infraestructura/api/v1/ubicaciones/?id_almacen=<int>
+  Descripción: Lista las ubicaciones de un almacén (query param id_almacen obligatorio).
+  Códigos: 200 OK, 400 Bad Request
+
+[POST] /api/v1/ubicaciones/
+  Nginx: /infraestructura/api/v1/ubicaciones/
+  Descripción: Crea una ubicación física dentro de un almacén.
+  Códigos: 201 Created, 400 Bad Request, 404 Not Found, 409 Conflict
+  Body JSON:
+    {
+      "id_almacen": 1,
+      "codigo_pasillo_estante": "P01-E02-N01",
+      "tipo_zona": "SECO",
+      "capacidad_maxima_volumen": "25.00"
+    }
+  Valores permitidos en tipo_zona: SECO | REFRIGERADO | PESADO | CUARENTENA

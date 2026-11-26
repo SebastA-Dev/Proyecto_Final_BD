@@ -1,6 +1,6 @@
 """
 Modelos ORM de Django para Vistas Analíticas de reportes.
-Mapeo a vw_inventarios_consolidado y vw_pedidos_venta_consolidado.
+Mapeo exacto a vw_inventarios_consolidado y vw_pedidos_venta_consolidado.
 """
 from datetime import date
 import os
@@ -8,11 +8,11 @@ import sys
 import uuid
 from django.db import models
 
-IS_TESTING = ('pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True')
+IS_TESTING = 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True'
 
 
 class VwInventariosConsolidadoModel(models.Model):
-    id_registro = models.BigAutoField(primary_key=True)
+    pk = models.CompositePrimaryKey('id_sede', 'id_almacen', 'id_producto')
     id_sede = models.IntegerField()
     id_almacen = models.IntegerField()
     id_producto = models.IntegerField()
@@ -25,7 +25,7 @@ class VwInventariosConsolidadoModel(models.Model):
 
     class Meta:
         managed = IS_TESTING
-        db_table = "reportes.vw_inventarios_consolidado" if not IS_TESTING else "vw_inventarios_consolidado"
+        db_table = "vw_inventarios_consolidado"
         verbose_name = "Vista Inventarios Consolidado"
         verbose_name_plural = "Vistas Inventarios Consolidados"
 
@@ -34,7 +34,8 @@ class VwInventariosConsolidadoModel(models.Model):
 
 
 class VwPedidosVentaConsolidadoModel(models.Model):
-    id_pedido = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    pk = models.CompositePrimaryKey('id_pedido', 'id_sede')
+    id_pedido = models.UUIDField(default=uuid.uuid4)
     id_sede = models.IntegerField()
     id_relacion = models.UUIDField()
     id_almacen = models.IntegerField()
@@ -49,7 +50,7 @@ class VwPedidosVentaConsolidadoModel(models.Model):
 
     class Meta:
         managed = IS_TESTING
-        db_table = "reportes.vw_pedidos_venta_consolidado" if not IS_TESTING else "vw_pedidos_venta_consolidado"
+        db_table = "vw_pedidos_venta_consolidado"
         verbose_name = "Vista Pedidos Venta Consolidado"
         verbose_name_plural = "Vistas Pedidos Venta Consolidados"
 

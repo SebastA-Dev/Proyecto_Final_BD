@@ -11,7 +11,7 @@ class DetallePedidoInputSerializer(serializers.Serializer):
 
 
 class CrearPedidoSerializer(serializers.Serializer):
-    id_sede = serializers.IntegerField(min_value=1, max_value=4)
+    id_sede = serializers.IntegerField(min_value=1, max_value=5)
     id_relacion = serializers.UUIDField()
     id_almacen = serializers.IntegerField(min_value=1)
     id_cliente = serializers.IntegerField(min_value=1)
@@ -27,7 +27,7 @@ class CrearPedidoSerializer(serializers.Serializer):
 
 class RegistrarPagoSerializer(serializers.Serializer):
     id_pedido = serializers.UUIDField()
-    id_sede = serializers.IntegerField(min_value=1, max_value=4)
+    id_sede = serializers.IntegerField(min_value=1, max_value=5)
     valor = serializers.FloatField(min_value=0.01)
     medio_pago = serializers.ChoiceField(choices=[
         'TRANSFERENCIA', 'TARJETA_CREDITO', 'TARJETA_DEBITO',
@@ -46,6 +46,6 @@ class DetalleDevolucionInputSerializer(serializers.Serializer):
 class RegistrarDevolucionSerializer(serializers.Serializer):
     id_relacion = serializers.UUIDField()
     id_pedido = serializers.UUIDField()
-    id_sede = serializers.IntegerField(min_value=1, max_value=4)
+    id_sede = serializers.IntegerField(min_value=1, max_value=5)
     id_motivo = serializers.IntegerField(min_value=1)
     items = DetalleDevolucionInputSerializer(many=True)

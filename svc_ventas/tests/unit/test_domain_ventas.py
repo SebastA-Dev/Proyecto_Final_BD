@@ -32,10 +32,20 @@ class TestDetallePedidoDomain:
         assert det.subtotal == 45000.0
 
     def test_detalle_con_sede_invalida_lanza_error(self):
+        # Sede 5 (CEDI Funza) debe ser válida según DDLFragmentacionHorizontal.sql
+        det_cedi = DetallePedido(
+            id_pedido=str(uuid.uuid4()),
+            id_sede=5,
+            id_producto=10,
+            cantidad=1,
+            precio_unitario=15000.0
+        )
+        assert det_cedi.id_sede == 5
+
         with pytest.raises(ValueError, match="id_sede fuera de rango"):
             DetallePedido(
                 id_pedido=str(uuid.uuid4()),
-                id_sede=5,
+                id_sede=6,
                 id_producto=10,
                 cantidad=3,
                 precio_unitario=15000.0
@@ -233,3 +243,76 @@ class TestVentasApplicationService:
         p = service.registrar_pago(dto)
         assert p.estado == EstadoPago.CONFIRMADO
         assert pedido_mock.estado == EstadoPedido.CONFIRMADO
+
+    def test_crear_pedido_reserva_stock_http_exitosa(self):
+        p_repo = MagicMock()
+        pago_repo = MagicMock()
+        dev_repo = MagicMock()
+        p_repo.guardar.side_effect = lambda p: p
+
+        http_client = MagicMock()
+        http_client.is_configured.side_effect = lambda var: var in (
+            "TERCEROS_SERVICE_URL",
+            "INVENTARIOS_SERVICE_URL",
+        )
+        http_client.get.return_value = (200, {"id_cliente": 10})
+        http_client.post.return_value = (200, {"estado_reserva": "CONFIRMADA"})
+
+        service = VentasApplicationService(p_repo, pago_repo, dev_repo, http_client=http_client)
+        dto = CrearPedidoDTO(
+            id_sede=1,
+            id_relacion=str(uuid.uuid4()),
+            id_almacen=1,
+            id_cliente=10,
+            id_direccion_entrega=str(uuid.uuid4()),
+            id_empleado=1,
+            items=[
+                DetallePedidoInputDTO(id_producto=101, cantidad=2, precio_unitario=5000.0),
+                DetallePedidoInputDTO(id_producto=102, cantidad=1, precio_unitario=10000.0),
+            ],
+        )
+
+        res = service.crear_pedido(dto)
+        assert res.estado == EstadoPedido.PENDIENTE
+        assert res.rechazo is False
+        http_client.get.assert_called_once_with("TERCEROS_SERVICE_URL", "/api/v1/clientes/10/")
+        assert http_client.post.call_count == 2
+
+    def test_crear_pedido_ejecuta_compensacion_automatica_si_falla_reserva_409(self):
+        p_repo = MagicMock()
+        pago_repo = MagicMock()
+        dev_repo = MagicMock()
+        p_repo.guardar.side_effect = lambda p: p
+
+        http_client = MagicMock()
+        http_client.is_configured.side_effect = lambda var: var == "INVENTARIOS_SERVICE_URL"
+        # Primer ítem reserva OK (200), segundo ítem falla por stock (409) -> debe liberar el primero
+        http_client.post.side_effect = [
+            (200, {"estado_reserva": "CONFIRMADA"}),
+            (409, {"error": "Stock insuficiente", "rechazo": True}),
+            (200, {"estado_reserva": "LIBERADA"}),
+        ]
+
+        service = VentasApplicationService(p_repo, pago_repo, dev_repo, http_client=http_client)
+        rel_id = str(uuid.uuid4())
+        dto = CrearPedidoDTO(
+            id_sede=2,
+            id_relacion=rel_id,
+            id_almacen=2,
+            id_cliente=10,
+            id_direccion_entrega=str(uuid.uuid4()),
+            id_empleado=1,
+            items=[
+                DetallePedidoInputDTO(id_producto=101, cantidad=2, precio_unitario=5000.0),
+                DetallePedidoInputDTO(id_producto=102, cantidad=50, precio_unitario=10000.0),
+            ],
+        )
+
+        res = service.crear_pedido(dto)
+        assert res.estado == EstadoPedido.CANCELADO
+        assert res.rechazo is True
+        assert http_client.post.call_count == 3
+        liberar_call = http_client.post.call_args_list[2]
+        assert liberar_call.args[1] == "/api/v1/inventarios/liberar/"
+        assert liberar_call.args[2]["id_producto"] == 101
+        assert liberar_call.args[2]["id_relacion"] == rel_id

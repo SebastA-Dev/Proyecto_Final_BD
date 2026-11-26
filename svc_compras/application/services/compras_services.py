@@ -4,6 +4,8 @@ Casos de uso para Compras y Abastecimiento (Coordinador Saga Compras).
 from datetime import date
 import uuid
 from typing import List, Optional
+
+from shared_kernel.infrastructure.http_client import ServiceHttpClient
 from ..dtos.compras_dtos import (
     EmitirOrdenCompraDTO, RegistrarRecepcionDTO,
     DetalleOrdenInputDTO, DetalleRecepcionInputDTO
@@ -20,16 +22,28 @@ from ...domain.repositories.interfaces import (
     OrdenCompraRepositoryInterface, RecepcionCompraRepositoryInterface
 )
 
+
 class ComprasApplicationService:
     def __init__(
         self,
         orden_repo: OrdenCompraRepositoryInterface,
-        recepcion_repo: RecepcionCompraRepositoryInterface
+        recepcion_repo: RecepcionCompraRepositoryInterface,
+        http_client: Optional[ServiceHttpClient] = None,
     ):
         self.orden_repo = orden_repo
         self.recepcion_repo = recepcion_repo
+        self.http_client = http_client or ServiceHttpClient()
 
     def emitir_orden(self, dto: EmitirOrdenCompraDTO) -> OrdenCompra:
+        if self.http_client.is_configured("TERCEROS_SERVICE_URL"):
+            status_code, body = self.http_client.get("TERCEROS_SERVICE_URL", "/api/v1/proveedores/")
+            if status_code >= 400:
+                raise ValueError(f"Error consultando proveedores en svc_terceros (HTTP {status_code}).")
+            if isinstance(body, list) and body and not any(
+                p.get("id_proveedor") == dto.id_proveedor for p in body
+            ):
+                raise ValueError(f"Proveedor {dto.id_proveedor} no encontrado en svc_terceros.")
+
         fecha_est = date.fromisoformat(dto.fecha_estimada)
         oc_id = str(uuid.uuid4())
 
@@ -60,6 +74,13 @@ class ComprasApplicationService:
         orden = self.orden_repo.buscar_por_id(dto.id_orden_compra)
         if not orden:
             raise OrdenCompraNoEncontradaException(f"No existe orden de compra con ID {dto.id_orden_compra}")
+
+        if self.http_client.is_configured("TRANSPORTE_SERVICE_URL"):
+            status_code, _ = self.http_client.get(
+                "TRANSPORTE_SERVICE_URL", f"/api/v1/despachos/{dto.id_despacho}/"
+            )
+            if status_code != 200:
+                raise ValueError(f"Despacho {dto.id_despacho} no válido en svc_transporte (HTTP {status_code}).")
 
         rec_id = str(uuid.uuid4())
         estado_rec = EstadoRecepcion(dto.estado)

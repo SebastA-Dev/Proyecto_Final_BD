@@ -4,8 +4,9 @@ Arquitectura DDD - SaaS Multi-tenant.
 Esquema de BD asignado: inventarios.
 """
 import os
-import sys
 from pathlib import Path
+
+from shared_kernel.infrastructure.db_config import build_database_config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -25,6 +26,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
+    'shared_kernel.infrastructure.django_middleware.UnifiedTenantAuthMiddleware',
 ]
 
 ROOT_URLCONF = 'svc_inventarios.config.urls'
@@ -32,27 +34,9 @@ ROOT_URLCONF = 'svc_inventarios.config.urls'
 WSGI_APPLICATION = 'svc_inventarios.config.wsgi.application'
 ASGI_APPLICATION = 'svc_inventarios.config.asgi.application'
 
-if 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True':
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': ':memory:',
-        }
-    }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('DB_NAME', 'ProyectoBD'),
-            'USER': os.environ.get('DB_USER', 'postgres'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
-            'HOST': os.environ.get('DB_HOST', 'localhost'),
-            'PORT': os.environ.get('DB_PORT', '5432'),
-            'OPTIONS': {
-                'options': '-c search_path=inventarios,public'
-            }
-        }
-    }
+DATABASES = {
+    'default': build_database_config('inventarios')
+}
 
 REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': [
@@ -63,7 +47,11 @@ REST_FRAMEWORK = {
     ],
 }
 
+USE_X_FORWARDED_HOST = True
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 LANGUAGE_CODE = 'es-co'
 TIME_ZONE = 'America/Bogota'
 USE_I18N = True
 USE_TZ = True
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

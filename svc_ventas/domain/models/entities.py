@@ -65,8 +65,8 @@ class DetallePedido:
     precio_unitario: float
 
     def __post_init__(self):
-        if self.id_sede not in (1, 2, 3, 4):
-            raise ValueError(f"id_sede fuera de rango (1-4): {self.id_sede}")
+        if self.id_sede not in (1, 2, 3, 4, 5):
+            raise ValueError(f"id_sede fuera de rango (1-5): {self.id_sede}")
         if self.id_producto <= 0:
             raise ValueError("id_producto debe ser positivo.")
         if self.cantidad <= 0:
@@ -98,8 +98,8 @@ class PedidoVenta:
     def __post_init__(self):
         if not self.id_pedido:
             self.id_pedido = str(uuid.uuid4())
-        if self.id_sede not in (1, 2, 3, 4):
-            raise ValueError(f"id_sede debe estar entre 1 y 4: {self.id_sede}")
+        if self.id_sede not in (1, 2, 3, 4, 5):
+            raise ValueError(f"id_sede debe estar entre 1 y 5: {self.id_sede}")
         if not self.id_relacion:
             raise ValueError("El id_relacion (Saga ID) es obligatorio.")
         if self.id_almacen <= 0 or self.id_cliente <= 0 or self.id_empleado <= 0:
@@ -153,8 +153,8 @@ class Pago:
     def __post_init__(self):
         if not self.id_pago:
             self.id_pago = str(uuid.uuid4())
-        if self.id_sede not in (1, 2, 3, 4):
-            raise ValueError(f"id_sede debe ser entre 1 y 4: {self.id_sede}")
+        if self.id_sede not in (1, 2, 3, 4, 5):
+            raise ValueError(f"id_sede debe ser entre 1 y 5: {self.id_sede}")
         if not self.id_pedido:
             raise ValueError("id_pedido es obligatorio.")
         if self.valor <= 0:
@@ -222,8 +222,8 @@ class Devolucion:
             raise ValueError("id_relacion es obligatorio.")
         if not self.id_pedido:
             raise ValueError("id_pedido es obligatorio.")
-        if self.id_sede not in (1, 2, 3, 4):
-            raise ValueError("id_sede debe ser entre 1 y 4.")
+        if self.id_sede not in (1, 2, 3, 4, 5):
+            raise ValueError("id_sede debe ser entre 1 y 5.")
         if not isinstance(self.estado, EstadoDevolucion):
             self.estado = EstadoDevolucion(self.estado)
 

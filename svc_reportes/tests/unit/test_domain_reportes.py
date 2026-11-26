@@ -1,15 +1,16 @@
 """
 Pruebas Unitarias para el Dominio y Capa de Aplicación de svc_reportes.
 """
-from datetime import date
+from datetime import date, datetime
 import uuid
 import pytest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from svc_reportes.domain.models.entities import (
     ConsolidadoInventario, ConsolidadoPedidoVenta, KpisVentas, KpisInventarios
 )
 from svc_reportes.application.services.reportes_services import ReportesApplicationService
+from svc_reportes.infrastructure.persistence.repositories import DjangoReportesRepository
 
 
 class TestConsolidadoInventarioDomain:
@@ -152,3 +153,46 @@ class TestReportesApplicationService:
         alertas = service.obtener_alertas_stock_critico()
         assert len(alertas) == 1
         assert alertas[0].id_producto == 10
+
+
+class TestFederacionMultiDBReportes:
+    def test_obtener_inventarios_y_pedidos_federados_desde_supabase_aliases(self, settings):
+        settings.DATABASES = {
+            **settings.DATABASES,
+            "inventarios": {"ENGINE": "django.db.backends.postgresql", "NAME": "postgres"},
+            "ventas": {"ENGINE": "django.db.backends.postgresql", "NAME": "postgres"},
+        }
+
+        inv_cursor = MagicMock()
+        inv_cursor.fetchall.return_value = [
+            (5, 5, 101, 13, 120, 20, 100, 30, datetime(2026, 11, 25, 10, 0, 0)),
+        ]
+        inv_conn = MagicMock()
+        inv_conn.cursor.return_value.__enter__.return_value = inv_cursor
+
+        ped_id = uuid.uuid4()
+        rel_id = uuid.uuid4()
+        dir_id = uuid.uuid4()
+        ven_cursor = MagicMock()
+        ven_cursor.fetchall.return_value = [
+            (ped_id, 5, rel_id, 5, 10, dir_id, 2, None, date(2026, 11, 25), "CONFIRMADO", 250000.0, False),
+        ]
+        ven_conn = MagicMock()
+        ven_conn.cursor.return_value.__enter__.return_value = ven_cursor
+
+        fake_connections = {"inventarios": inv_conn, "ventas": ven_conn}
+        with patch("svc_reportes.infrastructure.persistence.repositories.connections", fake_connections):
+            repo = DjangoReportesRepository()
+            inv = repo.obtener_inventarios_consolidados(id_sede=5)
+            ped = repo.obtener_pedidos_consolidados(id_sede=5)
+
+        assert len(inv) == 1
+        assert inv[0].id_sede == 5
+        assert inv[0].existencia_disponible == 100
+        assert inv[0].fecha_actualizacion == date(2026, 11, 25)
+        inv_cursor.execute.assert_called_once()
+
+        assert len(ped) == 1
+        assert ped[0].id_pedido == str(ped_id)
+        assert ped[0].total_registrado == 250000.0
+        ven_cursor.execute.assert_called_once()

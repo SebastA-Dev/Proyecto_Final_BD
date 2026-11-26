@@ -2,8 +2,13 @@
 Modelos Django ORM para el esquema 'transporte'.
 Reflejan las tablas: empresas_transporte, vehiculos, conductores y despachos_transporte.
 """
-from django.db import models
+import os
+import sys
 import uuid
+from django.db import models
+
+IS_TESTING = 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True'
+
 
 class EmpresaTransporteModel(models.Model):
     id_transportadora = models.AutoField(primary_key=True)
@@ -20,7 +25,8 @@ class EmpresaTransporteModel(models.Model):
     )
 
     class Meta:
-        db_table = 'transporte_empresas_transporte'
+        managed = IS_TESTING
+        db_table = 'empresas_transporte'
         verbose_name = 'Empresa de Transporte'
         verbose_name_plural = 'Empresas de Transporte'
 
@@ -58,7 +64,8 @@ class VehiculoModel(models.Model):
     )
 
     class Meta:
-        db_table = 'transporte_vehiculos'
+        managed = IS_TESTING
+        db_table = 'vehiculos'
         verbose_name = 'Vehículo'
         verbose_name_plural = 'Vehículos'
 
@@ -87,7 +94,8 @@ class ConductorModel(models.Model):
     )
 
     class Meta:
-        db_table = 'transporte_conductores'
+        managed = IS_TESTING
+        db_table = 'conductores'
         verbose_name = 'Conductor'
         verbose_name_plural = 'Conductores'
 
@@ -107,7 +115,7 @@ class DespachoTransporteModel(models.Model):
         db_column='id_conductor',
         related_name='despachos'
     )
-    numero_guia = models.CharField(max_length=50, unique=True, null=False)
+    numero_guia = models.CharField(max_length=40, unique=True, null=False)
     tipo_operacion = models.CharField(
         max_length=30,
         choices=[
@@ -145,7 +153,8 @@ class DespachoTransporteModel(models.Model):
     rechazo = models.BooleanField(default=False, null=False)
 
     class Meta:
-        db_table = 'transporte_despachos_transporte'
+        managed = IS_TESTING
+        db_table = 'despachos_transporte'
         verbose_name = 'Despacho de Transporte'
         verbose_name_plural = 'Despachos de Transporte'
         ordering = ['-fecha_salida']

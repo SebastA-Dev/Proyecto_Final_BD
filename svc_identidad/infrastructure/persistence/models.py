@@ -2,8 +2,13 @@
 Modelos Django ORM para el esquema 'identidad'.
 Reflejan con exactitud las tablas: empleados, usuarios y auditoria_accesos.
 """
-from django.db import models
+import os
+import sys
 import uuid
+from django.db import models
+
+IS_TESTING = 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True'
+
 
 class EmpleadoModel(models.Model):
     id_empleado = models.AutoField(primary_key=True)
@@ -24,7 +29,8 @@ class EmpleadoModel(models.Model):
     )
 
     class Meta:
-        db_table = 'identidad_empleados'
+        managed = IS_TESTING
+        db_table = 'empleados'
         verbose_name = 'Empleado'
         verbose_name_plural = 'Empleados'
 
@@ -64,7 +70,8 @@ class UsuarioModel(models.Model):
     fecha_creacion = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        db_table = 'identidad_usuarios'
+        managed = IS_TESTING
+        db_table = 'usuarios'
         verbose_name = 'Usuario'
         verbose_name_plural = 'Usuarios'
 
@@ -93,7 +100,8 @@ class AuditoriaAccesoModel(models.Model):
     objeto_consultado = models.CharField(max_length=120, null=False)
 
     class Meta:
-        db_table = 'identidad_auditoria_accesos'
+        managed = IS_TESTING
+        db_table = 'auditoria_accesos'
         verbose_name = 'Auditoría de Acceso'
         verbose_name_plural = 'Auditorías de Acceso'
         ordering = ['-fecha_hora']

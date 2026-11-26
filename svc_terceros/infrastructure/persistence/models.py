@@ -2,8 +2,13 @@
 Modelos Django ORM para el esquema 'terceros'.
 Reflejan las tablas: proveedores, producto_proveedor, segmentos_cliente, clientes, clientes_internacionales y direcciones_cliente.
 """
-from django.db import models
+import os
+import sys
 import uuid
+from django.db import models
+
+IS_TESTING = 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True'
+
 
 class ProveedorModel(models.Model):
     id_proveedor = models.AutoField(primary_key=True)
@@ -21,12 +26,14 @@ class ProveedorModel(models.Model):
     )
 
     class Meta:
-        db_table = 'terceros_proveedores'
+        managed = IS_TESTING
+        db_table = 'proveedores'
         verbose_name = 'Proveedor'
         verbose_name_plural = 'Proveedores'
 
 
 class ProductoProveedorModel(models.Model):
+    pk = models.CompositePrimaryKey('id_producto', 'id_proveedor')
     id_producto = models.IntegerField(null=False)  # REF catalogo.productos
     id_proveedor = models.ForeignKey(
         ProveedorModel,
@@ -44,8 +51,8 @@ class ProductoProveedorModel(models.Model):
     )
 
     class Meta:
-        db_table = 'terceros_producto_proveedor'
-        unique_together = ('id_producto', 'id_proveedor')
+        managed = IS_TESTING
+        db_table = 'producto_proveedor'
         verbose_name = 'Producto por Proveedor'
         verbose_name_plural = 'Productos por Proveedor'
 
@@ -73,7 +80,8 @@ class SegmentoClienteModel(models.Model):
     )
 
     class Meta:
-        db_table = 'terceros_segmentos_cliente'
+        managed = IS_TESTING
+        db_table = 'segmentos_cliente'
         verbose_name = 'Segmento de Cliente'
         verbose_name_plural = 'Segmentos de Cliente'
 
@@ -115,7 +123,8 @@ class ClienteModel(models.Model):
     )
 
     class Meta:
-        db_table = 'terceros_clientes'
+        managed = IS_TESTING
+        db_table = 'clientes'
         unique_together = ('tipo_documento', 'num_documento')
         verbose_name = 'Cliente'
         verbose_name_plural = 'Clientes'
@@ -145,7 +154,8 @@ class ClienteInternacionalModel(models.Model):
     exento_impuestos = models.BooleanField(default=True, null=False)
 
     class Meta:
-        db_table = 'terceros_clientes_internacionales'
+        managed = IS_TESTING
+        db_table = 'clientes_internacionales'
         verbose_name = 'Cliente Internacional'
         verbose_name_plural = 'Clientes Internacionales'
 
@@ -171,7 +181,8 @@ class DireccionClienteModel(models.Model):
     )
 
     class Meta:
-        db_table = 'terceros_direcciones_cliente'
+        managed = IS_TESTING
+        db_table = 'direcciones_cliente'
         verbose_name = 'Dirección de Cliente'
         verbose_name_plural = 'Direcciones de Cliente'
         ordering = ['-fecha_registro']

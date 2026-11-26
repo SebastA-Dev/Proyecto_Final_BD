@@ -4,6 +4,7 @@ Casos de uso para Inventarios y Transferencias.
 from datetime import date, datetime, timezone
 import uuid
 from typing import List, Optional
+from shared_kernel.infrastructure.http_client import ServiceHttpClient
 from ..dtos.inventarios_dtos import (
     InicializarStockDTO, ReservarStockDTO, LiberarStockDTO,
     CrearTransferenciaDTO, RegistrarAjusteDTO
@@ -25,11 +26,13 @@ class InventariosApplicationService:
         self,
         inventario_repo: InventarioRepositoryInterface,
         transferencia_repo: TransferenciaRepositoryInterface,
-        ajuste_repo: AjusteRepositoryInterface
+        ajuste_repo: AjusteRepositoryInterface,
+        http_client: Optional[ServiceHttpClient] = None,
     ):
         self.inventario_repo = inventario_repo
         self.transferencia_repo = transferencia_repo
         self.ajuste_repo = ajuste_repo
+        self.http_client = http_client or ServiceHttpClient()
 
     def inicializar_stock(self, dto: InicializarStockDTO) -> ItemInventario:
         existente = self.inventario_repo.buscar(dto.id_sede, dto.id_almacen, dto.id_producto)
@@ -75,6 +78,13 @@ class InventariosApplicationService:
         return self.inventario_repo.guardar(item)
 
     def crear_transferencia(self, dto: CrearTransferenciaDTO) -> Transferencia:
+        if self.http_client.is_configured("TRANSPORTE_SERVICE_URL"):
+            status_code, _ = self.http_client.get(
+                "TRANSPORTE_SERVICE_URL", f"/api/v1/despachos/{dto.id_despacho}/"
+            )
+            if status_code != 200:
+                raise ValueError(f"Despacho {dto.id_despacho} no válido en svc_transporte (HTTP {status_code}).")
+
         t_id = str(uuid.uuid4())
         items_entity = [
             DetalleTransferencia(

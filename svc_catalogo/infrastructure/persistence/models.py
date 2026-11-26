@@ -2,7 +2,12 @@
 Modelos Django ORM para el esquema 'catalogo'.
 Reflejan con exactitud las tablas: paises, categorias, productos y productos_importacion.
 """
+import os
+import sys
 from django.db import models
+
+IS_TESTING = 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True'
+
 
 class PaisModel(models.Model):
     id_pais = models.AutoField(primary_key=True)
@@ -20,7 +25,8 @@ class PaisModel(models.Model):
     )
 
     class Meta:
-        db_table = 'catalogo_paises'
+        managed = IS_TESTING
+        db_table = 'paises'
         verbose_name = 'País'
         verbose_name_plural = 'Países'
 
@@ -40,7 +46,8 @@ class CategoriaModel(models.Model):
     )
 
     class Meta:
-        db_table = 'catalogo_categorias'
+        managed = IS_TESTING
+        db_table = 'categorias'
         verbose_name = 'Categoría'
         verbose_name_plural = 'Categorías'
 
@@ -87,7 +94,8 @@ class ProductoModel(models.Model):
     )
 
     class Meta:
-        db_table = 'catalogo_productos'
+        managed = IS_TESTING
+        db_table = 'productos'
         verbose_name = 'Producto'
         verbose_name_plural = 'Productos'
 
@@ -110,6 +118,7 @@ class ProductoImportacionModel(models.Model):
     porcentaje_arancel = models.DecimalField(max_digits=5, decimal_places=2, null=False)
 
     class Meta:
-        db_table = 'catalogo_productos_importacion'
+        managed = IS_TESTING
+        db_table = 'productos_importacion'
         verbose_name = 'Producto de Importación'
         verbose_name_plural = 'Productos de Importación'

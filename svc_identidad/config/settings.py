@@ -4,8 +4,9 @@ Arquitectura DDD - SaaS Multi-tenant.
 Esquema de BD asignado: identidad.
 """
 import os
-import sys
 from pathlib import Path
+
+from shared_kernel.infrastructure.db_config import build_database_config, is_testing
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -19,15 +20,19 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'rest_framework',
     'svc_identidad.infrastructure.persistence.apps.PersistenceConfig',
-    'svc_infraestructura.infrastructure.persistence.apps.PersistenceConfig',
-    'svc_catalogo.infrastructure.persistence.apps.PersistenceConfig',
-    'svc_terceros.infrastructure.persistence.apps.PersistenceConfig',
-    'svc_transporte.infrastructure.persistence.apps.PersistenceConfig',
-    'svc_inventarios.infrastructure.persistence.apps.PersistenceConfig',
-    'svc_compras.infrastructure.persistence.apps.PersistenceConfig',
-    'svc_ventas.infrastructure.persistence.apps.PersistenceConfig',
-    'svc_reportes.infrastructure.persistence.apps.PersistenceConfig',
 ]
+
+if is_testing():
+    INSTALLED_APPS += [
+        'svc_infraestructura.infrastructure.persistence.apps.PersistenceConfig',
+        'svc_catalogo.infrastructure.persistence.apps.PersistenceConfig',
+        'svc_terceros.infrastructure.persistence.apps.PersistenceConfig',
+        'svc_transporte.infrastructure.persistence.apps.PersistenceConfig',
+        'svc_inventarios.infrastructure.persistence.apps.PersistenceConfig',
+        'svc_compras.infrastructure.persistence.apps.PersistenceConfig',
+        'svc_ventas.infrastructure.persistence.apps.PersistenceConfig',
+        'svc_reportes.infrastructure.persistence.apps.PersistenceConfig',
+    ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -41,27 +46,9 @@ ROOT_URLCONF = 'svc_identidad.config.urls'
 WSGI_APPLICATION = 'svc_identidad.config.wsgi.application'
 ASGI_APPLICATION = 'svc_identidad.config.asgi.application'
 
-if 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True':
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': ':memory:',
-        }
-    }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('DB_NAME', 'ProyectoBD'),
-            'USER': os.environ.get('DB_USER', 'postgres'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
-            'HOST': os.environ.get('DB_HOST', 'localhost'),
-            'PORT': os.environ.get('DB_PORT', '5432'),
-            'OPTIONS': {
-                'options': '-c search_path=identidad,public'
-            }
-        }
-    }
+DATABASES = {
+    'default': build_database_config('identidad')
+}
 
 REST_FRAMEWORK = {
     'DEFAULT_RENDERER_CLASSES': [
@@ -72,7 +59,11 @@ REST_FRAMEWORK = {
     ],
 }
 
+USE_X_FORWARDED_HOST = True
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 LANGUAGE_CODE = 'es-co'
 TIME_ZONE = 'America/Bogota'
 USE_I18N = True
 USE_TZ = True
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

@@ -5,6 +5,7 @@ import uuid
 from typing import List, Optional
 from django.contrib.auth.hashers import make_password, check_password
 
+from shared_kernel.infrastructure.http_client import ServiceHttpClient
 from shared_kernel.infrastructure.jwt_utils import generate_jwt
 from ...domain.models.entities import (
     Empleado, Usuario, AuditoriaAcceso, EstadoEmpleado, RolUsuario, EstadoUsuario, AccionAuditoria
@@ -28,13 +29,22 @@ class IdentidadApplicationService:
         self,
         empleado_repo: EmpleadoRepositoryInterface,
         usuario_repo: UsuarioRepositoryInterface,
-        auditoria_repo: AuditoriaRepositoryInterface
+        auditoria_repo: AuditoriaRepositoryInterface,
+        http_client: Optional[ServiceHttpClient] = None,
     ):
         self.empleado_repo = empleado_repo
         self.usuario_repo = usuario_repo
         self.auditoria_repo = auditoria_repo
+        self.http_client = http_client or ServiceHttpClient()
 
     def registrar_empleado(self, dto: RegistrarEmpleadoDTO) -> EmpleadoResponseDTO:
+        if self.http_client.is_configured("INFRAESTRUCTURA_SERVICE_URL"):
+            status_code, _ = self.http_client.get(
+                "INFRAESTRUCTURA_SERVICE_URL", f"/api/v1/sedes/{dto.id_sede}/"
+            )
+            if status_code != 200:
+                raise ValueError(f"Sede {dto.id_sede} no válida en svc_infraestructura (HTTP {status_code}).")
+
         # Verificar unicidad
         if self.empleado_repo.buscar_por_documento(dto.num_documento):
             raise ViolacionUnicidadException(f"Ya existe un empleado con documento {dto.num_documento}")

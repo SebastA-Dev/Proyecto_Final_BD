@@ -1,11 +1,12 @@
 """
 Django settings base para svc_reportes
 Arquitectura DDD - SaaS Multi-tenant
-Esquema de BD asignado: reportes
+Esquema de BD asignado: reportes (con federación opcional a los 8 servicios restantes)
 """
 import os
-import sys
 from pathlib import Path
+
+from shared_kernel.infrastructure.db_config import build_database_config, is_testing
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -17,7 +18,6 @@ INSTALLED_APPS = [
     'django.contrib.auth',
     'django.contrib.contenttypes',
     'django.contrib.sessions',
-    'django.contrib.messages',
     'rest_framework',
     'svc_reportes.infrastructure.persistence.apps.PersistenceConfig',
 ]
@@ -26,9 +26,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
-    'django.middleware.csrf.CsrfViewMiddleware',
-    'svc_reportes.interfaces.middleware.tenant.TenantContextMiddleware',
-    'svc_reportes.interfaces.middleware.auth.AuthenticationContextMiddleware',
+    'shared_kernel.infrastructure.django_middleware.UnifiedTenantAuthMiddleware',
 ]
 
 ROOT_URLCONF = 'svc_reportes.config.urls'
@@ -37,27 +35,36 @@ TEMPLATES = []
 WSGI_APPLICATION = 'svc_reportes.config.wsgi.application'
 ASGI_APPLICATION = 'svc_reportes.config.asgi.application'
 
-if 'pytest' in sys.modules or os.environ.get('DJANGO_TEST') == 'True':
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': ':memory:',
-        }
+DATABASES = {
+    'default': build_database_config('reportes', 'DATABASE_URL')
+}
+
+if not is_testing():
+    _FEDERATED_DB_ENVS = {
+        'infraestructura': 'INFRAESTRUCTURA_DB_URL',
+        'catalogo': 'CATALOGO_DB_URL',
+        'terceros': 'TERCEROS_DB_URL',
+        'transporte': 'TRANSPORTE_DB_URL',
+        'compras': 'COMPRAS_DB_URL',
+        'inventarios': 'INVENTARIOS_DB_URL',
+        'ventas': 'VENTAS_DB_URL',
+        'identidad': 'IDENTIDAD_DB_URL',
     }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.environ.get('DB_NAME', 'ProyectoBD'),
-            'USER': os.environ.get('DB_USER', 'postgres'),
-            'PASSWORD': os.environ.get('DB_PASSWORD', 'postgres'),
-            'HOST': os.environ.get('DB_HOST', 'localhost'),
-            'PORT': os.environ.get('DB_PORT', '5432'),
-            'OPTIONS': {
-                'options': '-c search_path=reportes,public'
-            }
-        }
-    }
+    for _alias, _env_var in _FEDERATED_DB_ENVS.items():
+        if os.environ.get(_env_var, '').strip():
+            DATABASES[_alias] = build_database_config(_alias, _env_var, schema_override=_alias)
+
+REST_FRAMEWORK = {
+    'DEFAULT_RENDERER_CLASSES': [
+        'rest_framework.renderers.JSONRenderer',
+    ],
+    'DEFAULT_PARSER_CLASSES': [
+        'rest_framework.parsers.JSONParser',
+    ],
+}
+
+USE_X_FORWARDED_HOST = True
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 LANGUAGE_CODE = 'es-co'
 TIME_ZONE = 'America/Bogota'
