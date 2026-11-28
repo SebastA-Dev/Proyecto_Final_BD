@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 
 from shared_kernel.infrastructure.db_config import build_database_config
+from shared_kernel.infrastructure.ui import SHARED_UI_TEMPLATES_DIR
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -30,6 +31,30 @@ MIDDLEWARE = [
 ]
 
 ROOT_URLCONF = 'svc_compras.config.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [
+            BASE_DIR / 'templates',
+            SHARED_UI_TEMPLATES_DIR,
+        ],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.debug',
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+            ],
+        },
+    },
+]
+
+# Hook extensible para futura política RBAC/Login en vistas HTML (abierto por defecto)
+UI_ACCESS_POLICY_CLASS = os.environ.get(
+    'UI_ACCESS_POLICY_CLASS',
+    'shared_kernel.infrastructure.ui.access_hooks.OpenAccessPolicy',
+)
 
 WSGI_APPLICATION = 'svc_compras.config.wsgi.application'
 ASGI_APPLICATION = 'svc_compras.config.asgi.application'

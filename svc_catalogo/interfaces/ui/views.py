@@ -1,0 +1,128 @@
+"""
+Vistas Django Template para el explorador interactivo de svc_catalogo.
+"""
+from shared_kernel.infrastructure.ui import make_service_dashboard_view
+
+ENDPOINTS = [
+    {
+        "id": "cat-productos-list",
+        "group": "Productos",
+        "method": "GET",
+        "path": "/api/v1/productos/",
+        "title": "Listar productos",
+        "description": "Lista productos nacionales e importados con su precio final arancelado.",
+        "query_params": [{"name": "id_categoria", "label": "ID Categoría", "required": False, "placeholder": "Ej: 1"}],
+        "required_roles": ["ADMINISTRADOR", "GERENCIA", "RESPONSABLE_COMPRAS", "VENDEDOR", "AUDITOR"],
+    },
+    {
+        "id": "cat-productos-detail",
+        "group": "Productos",
+        "method": "GET",
+        "path": "/api/v1/productos/{pk}/",
+        "title": "Consultar producto (ID o SKU)",
+        "description": "Obtiene detalle del producto buscando por ID numérico o código SKU.",
+        "path_params": [{"name": "pk", "label": "ID o SKU", "default": "1", "placeholder": "1 o SKU-001"}],
+        "required_roles": ["ADMINISTRADOR", "GERENCIA", "RESPONSABLE_COMPRAS", "VENDEDOR", "AUDITOR"],
+    },
+    {
+        "id": "cat-productos-create",
+        "group": "Productos",
+        "method": "POST",
+        "path": "/api/v1/productos/",
+        "title": "Crear producto",
+        "description": "Registra un nuevo producto nacional o importado (con datos arancelarios opcionales).",
+        "body_fields": [
+            {"name": "sku", "label": "SKU", "type": "text", "required": True, "default": "SKU-DEMO-001"},
+            {"name": "nombre", "label": "Nombre", "type": "text", "required": True, "default": "Taladro Percutor Industrial"},
+            {"name": "id_categoria", "label": "ID Categoría", "type": "integer", "required": True, "default": 1},
+            {
+                "name": "unidad_medida",
+                "label": "Unidad de medida",
+                "type": "select",
+                "required": True,
+                "choices": ["UNIDAD", "CAJA", "KG", "LITRO", "PALLET"],
+                "default": "UNIDAD",
+            },
+            {"name": "precio_lista", "label": "Precio lista", "type": "number", "required": True, "default": 250000.00},
+            {
+                "name": "origen_comercial",
+                "label": "Origen comercial",
+                "type": "select",
+                "required": True,
+                "choices": ["NACIONAL", "IMPORTADO"],
+                "default": "NACIONAL",
+            },
+            {
+                "name": "importacion",
+                "label": "Datos de importación (JSON opcional si IMPORTADO)",
+                "type": "json",
+                "required": False,
+                "placeholder": '{"id_pais_origen": 2, "partida_arancelaria": "8467.21.00", "porcentaje_arancel": 10.0}',
+            },
+        ],
+        "required_roles": ["ADMINISTRADOR", "RESPONSABLE_COMPRAS"],
+    },
+    {
+        "id": "cat-categorias-list",
+        "group": "Categorías",
+        "method": "GET",
+        "path": "/api/v1/categorias/",
+        "title": "Listar categorías",
+        "description": "Obtiene todas las categorías del catálogo.",
+        "required_roles": ["ADMINISTRADOR", "GERENCIA", "RESPONSABLE_COMPRAS", "VENDEDOR", "AUDITOR"],
+    },
+    {
+        "id": "cat-categorias-create",
+        "group": "Categorías",
+        "method": "POST",
+        "path": "/api/v1/categorias/",
+        "title": "Crear categoría",
+        "description": "Registra una nueva categoría de productos.",
+        "body_fields": [
+            {"name": "nombre", "label": "Nombre", "type": "text", "required": True, "default": "Ferretería Industrial"},
+            {"name": "descripcion", "label": "Descripción", "type": "text", "required": True, "default": "Herramientas y consumibles de uso industrial"},
+        ],
+        "required_roles": ["ADMINISTRADOR"],
+    },
+    {
+        "id": "cat-paises-list",
+        "group": "Países",
+        "method": "GET",
+        "path": "/api/v1/paises/",
+        "title": "Listar países",
+        "description": "Lista países y monedas ISO registradas.",
+        "required_roles": ["ADMINISTRADOR", "GERENCIA", "RESPONSABLE_COMPRAS", "AUDITOR"],
+    },
+    {
+        "id": "cat-paises-create",
+        "group": "Países",
+        "method": "POST",
+        "path": "/api/v1/paises/",
+        "title": "Registrar país",
+        "description": "Registra un país con código ISO-3 y moneda oficial ISO-3.",
+        "body_fields": [
+            {"name": "codigo_iso", "label": "Código ISO (3 letras)", "type": "text", "required": True, "default": "PER"},
+            {"name": "nombre", "label": "Nombre", "type": "text", "required": True, "default": "Perú"},
+            {"name": "moneda_oficial", "label": "Moneda ISO (3 letras)", "type": "text", "required": True, "default": "PEN"},
+        ],
+        "required_roles": ["ADMINISTRADOR"],
+    },
+    {
+        "id": "cat-health",
+        "group": "Sistema",
+        "method": "GET",
+        "path": "/api/v1/health/",
+        "title": "Healthcheck",
+        "description": "Verifica estado de svc_catalogo.",
+        "required_roles": [],
+    },
+]
+
+catalogo_ui_view = make_service_dashboard_view(
+    "svc_catalogo/index.html",
+    service_key="catalogo",
+    service_name="Catálogo de Productos",
+    service_subtitle="Países ISO, categorías, productos nacionales e importados",
+    schema_name="catalogo",
+    endpoints=ENDPOINTS,
+)

@@ -8,4 +8,5 @@ urlpatterns = [
     path('health/', make_health_view('svc_terceros', 'terceros'), name='health'),
     path('api/v1/health/', make_health_view('svc_terceros', 'terceros'), name='api-health'),
     path('api/v1/', include('svc_terceros.interfaces.api.urls')),
+    path('', include('svc_terceros.interfaces.ui.urls')),
 ]

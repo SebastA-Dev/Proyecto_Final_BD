@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}{{ service_name }} · Panel de Microservicio{% endblock %}</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --bg-elev: #111c34;
+      --panel: #16223d;
+      --panel-2: #1d2c4d;
+      --border: #2b3c63;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --get-bg: rgba(16, 185, 129, 0.16);
+      --get-fg: #34d399;
+      --post-bg: rgba(56, 189, 248, 0.18);
+      --post-fg: #38bdf8;
+      --warn-bg: rgba(245, 158, 11, 0.16);
+      --warn-fg: #fbbf24;
+      --err-bg: rgba(239, 68, 68, 0.16);
+      --err-fg: #f87171;
+      --ok-bg: rgba(16, 185, 129, 0.16);
+      --ok-fg: #34d399;
+      --radius: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .topbar {
+      background: var(--bg-elev);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+    .brand small {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+    }
+    .pill.open {
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--get-fg);
+      background: rgba(16, 185, 129, 0.1);
+    }
+
+    /* Service switcher strip */
+    .svc-strip {
+      background: #0c1324;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 20px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+    }
+    .svc-link {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .svc-link:hover {
+      color: var(--text);
+      background: var(--panel);
+      border-color: var(--border);
+    }
+    .svc-link.active {
+      color: #fff;
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Optional Headers Drawer */
+    .headers-bar {
+      background: #101a30;
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: none;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+    }
+    .headers-bar.visible { display: flex; }
+    .headers-bar .field {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    /* Main Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      flex: 1;
+      min-height: 0;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border); max-height: 320px; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-elev);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      overflow-y: auto;
+    }
+    .search-box {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      margin-bottom: 14px;
+    }
+    .group-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin: 14px 4px 6px;
+      font-weight: 700;
+    }
+    .ep-btn {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+      transition: all 0.12s ease;
+    }
+    .ep-btn:hover {
+      background: var(--panel);
+      border-color: var(--border);
+    }
+    .ep-btn.active {
+      background: var(--panel-2);
+      border-color: var(--accent);
+    }
+    .ep-label {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .ep-path {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .badge.GET { background: var(--get-bg); color: var(--get-fg); }
+    .badge.POST { background: var(--post-bg); color: var(--post-fg); }
+    .badge.role { background: var(--warn-bg); color: var(--warn-fg); font-family: var(--sans); font-weight: 600; }
+
+    /* Workspace */
+    .workspace {
+      padding: 20px 24px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .ep-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .ep-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .ep-title-row h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .ep-url-preview {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--bg);
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-top: 10px;
+      word-break: break-all;
+    }
+    .ep-desc {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-weight: 700;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .req { color: var(--err-fg); font-size: 11px; }
+    .opt { color: var(--muted); font-size: 11px; font-weight: 400; }
+    input[type="text"], input[type="number"], input[type="email"],
+    input[type="date"], input[type="time"], input[type="datetime-local"],
+    input[type="password"], select, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-family: var(--sans);
+    }
+    textarea.code {
+      font-family: var(--mono);
+      font-size: 12px;
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.45;
+    }
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+    }
+
+    /* Buttons & Tabs */
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { filter: brightness(1.12); }
+    .btn.primary {
+      background: var(--accent-strong);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn.sm { padding: 4px 9px; font-size: 11px; }
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--panel-2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    /* Response viewer */
+    .resp-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .status-pill {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .status-pill.ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .status-pill.err { background: var(--err-bg); color: var(--err-fg); }
+    .status-pill.idle { background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th, td {
+      padding: 8px 11px;
+      border-bottom: 1px solid #1e2d4f;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #13203b;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    tr:hover td { background: rgba(56, 189, 248, 0.05); }
+    .json-pre {
+      margin: 0;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      overflow: auto;
+      max-height: 460px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .empty-state {
+      color: var(--muted);
+      font-size: 13px;
+      padding: 20px;
+      text-align: center;
+    }
+    .hidden { display: none !important; }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div>
+        <h1>{{ service_name }}</h1>
+        <small>{{ service_subtitle }} · esquema: <code>{{ schema_name }}</code></small>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="btn sm" id="toggle-headers-btn">Headers opcionales</button>
+      {% block auth_nav %}
+      {# Hook extensible para futura implementación de Login / Registro / Perfil / RBAC #}
+      {% if auth_context.auth_enabled and auth_context.is_authenticated %}
+        <span class="pill open">{{ auth_context.username }} · {{ auth_context.role }}</span>
+      {% else %}
+        <span class="pill open" title="Política activa: {{ access_policy_name }}. Preparado para conectar Login y RBAC en una fase futura.">
+          Acceso abierto · RBAC listo
+        </span>
+      {% endif %}
+      {% endblock %}
+    </div>
+  </header>
+
+  <nav class="svc-strip" id="svc-strip" aria-label="Navegación entre microservicios">
+    {% for svc in services_nav %}
+      <a
+        href="#"
+        class="svc-link {% if svc.key == service_key %}active{% endif %}"
+        data-svc-key="{{ svc.key }}"
+        data-svc-port="{{ svc.port }}"
+        data-svc-prefix="{{ svc.nginx_prefix }}"
+      >{{ svc.name }}</a>
+    {% endfor %}
+  </nav>
+
+  <div class="headers-bar" id="headers-bar">
+    <div class="field">
+      <label for="hdr-tenant">X-Tenant-ID <span class="opt">(opcional)</span></label>
+      <input type="text" id="hdr-tenant" value="{{ auth_context.tenant_id|default:'default-tenant' }}" placeholder="default-tenant" />
+    </div>
+    <div class="field">
+      <label for="hdr-jwt">Authorization Bearer JWT <span class="opt">(opcional · útil para endpoints protegidos de Identidad)</span></label>
+      <input type="text" id="hdr-jwt" placeholder="Pega aquí un JWT si deseas enviarlo en Authorization: Bearer ..." />
+    </div>
+  </div>
+
+  {% block content %}
+  <div class="layout">
+    <aside class="sidebar">
+      <input type="text" id="ep-search" class="search-box" placeholder="Filtrar endpoints..." />
+      <div id="ep-list"></div>
+      {% block sidebar_extra %}{% endblock %}
+    </aside>
+
+    <main class="workspace">
+      {% block service_header_extra %}{% endblock %}
+
+      <section class="card" id="ep-card">
+        <div class="ep-header">
+          <div class="ep-title-row">
+            <span class="badge GET" id="active-method">GET</span>
+            <h2 id="active-title">Selecciona un endpoint</h2>
+          </div>
+          <div id="active-roles"></div>
+        </div>
+        <p class="ep-desc" id="active-desc"></p>
+        <div class="ep-url-preview" id="active-url-preview"></div>
+
+        <div id="params-container" class="hidden" style="margin-top: 16px;">
+          <h3 class="section-title">Parámetros de ruta y consulta</h3>
+          <div class="form-grid" id="params-grid"></div>
+        </div>
+
+        <div id="body-container" class="hidden" style="margin-top: 16px;">
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-body-tab="form">Formulario interactivo</button>
+            <button type="button" class="tab-btn" data-body-tab="json">JSON crudo</button>
+          </div>
+          <div id="body-form-panel">
+            <div class="form-grid" id="body-form-grid"></div>
+          </div>
+          <div id="body-json-panel" class="hidden">
+            <textarea id="body-json-input" class="code" spellcheck="false"></textarea>
+            <div class="btn-row" style="margin-top: 8px;">
+              <button type="button" class="btn sm" id="btn-format-json">Formatear JSON</button>
+              <button type="button" class="btn sm" id="btn-reset-json">Restaurar ejemplo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="btn-execute">Ejecutar</button>
+          <button type="button" class="btn" id="btn-clear-resp">Limpiar respuesta</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="resp-meta">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span class="status-pill idle" id="resp-status">Sin ejecutar</span>
+            <span style="font-size:12px; color:var(--muted);" id="resp-time"></span>
+            <span style="font-size:12px; color:var(--muted);" id="resp-count"></span>
+          </div>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <button type="button" class="tab-btn active" data-resp-tab="table">Tabla</button>
+            <button type="button" class="tab-btn" data-resp-tab="json">JSON</button>
+            <button type="button" class="btn sm" id="btn-copy-resp">Copiar JSON</button>
+          </div>
+        </div>
+
+        <div id="resp-table-panel">
+          <input type="text" id="table-filter" class="search-box hidden" placeholder="Filtrar filas en la tabla..." style="margin-bottom:10px;" />
+          <div class="table-wrap" id="resp-table-wrap">
+            <div class="empty-state">Ejecuta una consulta GET o POST para ver la respuesta aquí.</div>
+          </div>
+        </div>
+        <div id="resp-json-panel" class="hidden">
+          <pre class="json-pre" id="resp-json-pre">{}</pre>
+        </div>
+      </section>
+    </main>
+  </div>
+  {% endblock %}
+
+  <script>
+    (function () {
+      const ENDPOINTS = {{ endpoints_json|safe }};
+      const CURRENT_SVC_KEY = "{{ service_key|escapejs }}";
+
+      // Detect base path so fetch() works both on localhost:800X/ and behind Nginx /<service>/
+      function computeBasePath() {
+        let p = window.location.pathname || "/";
+        if (p.endsWith("/ui/")) p = p.slice(0, -4);
+        else if (p.endsWith("/ui")) p = p.slice(0, -3);
+        if (p.endsWith("/")) p = p.slice(0, -1);
+        return p;
+      }
+      const BASE_PATH = computeBasePath();
+
+      // Wire microservice switcher links dynamically (local port vs Nginx prefix)
+      document.querySelectorAll(".svc-link").forEach((a) => {
+        const port = a.dataset.svcPort;
+        const prefix = a.dataset.svcPrefix;
+        const isLocalPortMode = /^800[1-9]$/.test(window.location.port || "");
+        if (isLocalPortMode) {
+          a.href = `${window.location.protocol}//${window.location.hostname}:${port}/`;
+        } else {
+          a.href = `${prefix}/`;
+        }
+      });
+
+      // Toggle optional headers drawer
+      const headersBar = document.getElementById("headers-bar");
+      document.getElementById("toggle-headers-btn").addEventListener("click", () => {
+        headersBar.classList.toggle("visible");
+      });
+
+      // State
+      let activeEndpoint = ENDPOINTS[0] || null;
+      let activeBodyTab = "form";
+      let activeRespTab = "table";
+      let lastRawResponse = null;
+
+      // Helper: generate UUIDv4/v7-compatible string for testing POST forms
+      function generateUuid() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") {
+          return window.crypto.randomUUID();
+        }
+        return "018f0000-0000-7000-8000-" + Math.random().toString(16).slice(2, 14).padEnd(12, "0");
+      }
+
+      // Render sidebar grouped by resource
+      const epListEl = document.getElementById("ep-list");
+      const epSearchEl = document.getElementById("ep-search");
+
+      function renderSidebar(filterText = "") {
+        const q = filterText.trim().toLowerCase();
+        const groups = {};
+        ENDPOINTS.forEach((ep) => {
+          const hay = `${ep.group} ${ep.title} ${ep.path} ${ep.method}`.toLowerCase();
+          if (q && !hay.includes(q)) return;
+          if (!groups[ep.group]) groups[ep.group] = [];
+          groups[ep.group].push(ep);
+        });
+
+        epListEl.innerHTML = "";
+        Object.keys(groups).forEach((groupName) => {
+          const gTitle = document.createElement("div");
+          gTitle.className = "group-title";
+          gTitle.textContent = groupName;
+          epListEl.appendChild(gTitle);
+
+          groups[groupName].forEach((ep) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ep-btn" + (activeEndpoint && activeEndpoint.id === ep.id ? " active" : "");
+            btn.innerHTML = `
+              <span class="badge ${ep.method}">${ep.method}</span>
+              <div>
+                <div class="ep-label">${escapeHtml(ep.title)}</div>
+                <div class="ep-path">${escapeHtml(ep.path)}</div>
+              </div>
+            `;
+            btn.addEventListener("click", () => selectEndpoint(ep, false));
+            epListEl.appendChild(btn);
+          });
+        });
+      }
+
+      epSearchEl.addEventListener("input", (e) => renderSidebar(e.target.value));
+
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function buildResolvedUrl(ep) {
+        let path = ep.path;
+        (ep.path_params || []).forEach((p) => {
+          const inp = document.getElementById(`param-path-${p.name}`);
+          const val = inp ? inp.value.trim() : (p.default || "");
+          path = path.replace(`{${p.name}}`, encodeURIComponent(val || `{${p.name}}`));
+        });
+
+        const qs = new URLSearchParams();
+        (ep.query_params || []).forEach((p) => {
+          const inp = document.getElementById(`param-query-${p.name}`);
+          const val = inp ? inp.value.trim() : "";
+          if (val !== "") qs.append(p.name, val);
+        });
+
+        const queryStr = qs.toString();
+        return `${BASE_PATH}${path}${queryStr ? "?" + queryStr : ""}`;
+      }
+
+      function updateUrlPreview() {
+        if (!activeEndpoint) return;
+        document.getElementById("active-url-preview").textContent =
+          `${activeEndpoint.method} ${buildResolvedUrl(activeEndpoint)}`;
+      }
+
+      function collectPayloadFromForm(ep) {
+        const obj = {};
+        (ep.body_fields || []).forEach((f) => {
+          const el = document.getElementById(`body-field-${f.name}`);
+          if (!el) return;
+          if (f.type === "boolean") {
+            obj[f.name] = el.checked;
+          } else if (f.type === "integer") {
+            if (el.value !== "") obj[f.name] = parseInt(el.value, 10);
+          } else if (f.type === "number") {
+            if (el.value !== "") obj[f.name] = parseFloat(el.value);
+          } else if (f.type === "json") {
+            const raw = el.value.trim();
+            if (raw !== "") {
+              obj[f.name] = JSON.parse(raw);
+            }
+          } else {
+            if (el.value !== "" || f.required) {
+              obj[f.name] = el.value;
+            }
+          }
+        });
+        return obj;
+      }
+
+      function syncFormToJson() {
+        if (!activeEndpoint || activeEndpoint.method !== "POST") return;
+        try {
+          const payload = collectPayloadFromForm(activeEndpoint);
+          document.getElementById("body-json-input").value = JSON.stringify(payload, null, 2);
+        } catch (err) {
+          // Keep raw JSON untouched if a nested JSON textarea is mid-edit
+        }
+      }
+
+      function selectEndpoint(ep, autoRun = false) {
+        activeEndpoint = ep;
+        renderSidebar(epSearchEl.value);
+
+        const methodBadge = document.getElementById("active-method");
+        methodBadge.textContent = ep.method;
+        methodBadge.className = `badge ${ep.method}`;
+        document.getElementById("active-title").textContent = ep.title;
+        document.getElementById("active-desc").textContent = ep.description || "";
+
+        const rolesEl = document.getElementById("active-roles");
+        const roles = ep.required_roles || [];
+        rolesEl.innerHTML = roles.length
+          ? `<span class="badge role" title="Metadato informativo para futura política RBAC (actualmente desactivada)">Roles futuros: ${escapeHtml(roles.join(", "))}</span>`
+          : `<span class="badge role" title="Endpoint público">Acceso público</span>`;
+
+        // Params
+        const paramsContainer = document.getElementById("params-container");
+        const paramsGrid = document.getElementById("params-grid");
+        paramsGrid.innerHTML = "";
+        const allPath = ep.path_params || [];
+        const allQuery = ep.query_params || [];
+
+        if (allPath.length || allQuery.length) {
+          paramsContainer.classList.remove("hidden");
+          allPath.forEach((p) => {
+            const div = document.createElement("div");
+            div.className = "field";
+            div.innerHTML = `
+              <label for="param-path-${p.name}">${escapeHtml(p.label || p.name)} <span class="req">ruta · requerido</span></label>
+              <input type="text" id="param-path-${p.name}" value="${escapeHtml(p.default || "")}" placeholder="${escapeHtml(p.placeholder || p.name)}" />
+            `;
+            div.querySelector("input").addEventListener("input", updateUrlPreview);
+            paramsGrid.appendChild(div);
+          });
+          allQuery.forEach((p) => {
+            const div = document.createElement("div");
+            div.className = "field";
+            div.innerHTML = `
+              <label for="param-query-${p.name}">
+                ${escapeHtml(p.label || p.name)}
+                <span class="${p.required ? "req" : "opt"}">${p.required ? "query · requerido" : "query · opcional"}</span>
+              </label>
+              <input type="text" id="param-query-${p.name}" value="${escapeHtml(p.default || "")}" placeholder="${escapeHtml(p.placeholder || p.name)}" />
+            `;
+            div.querySelector("input").addEventListener("input", updateUrlPreview);
+            paramsGrid.appendChild(div);
+          });
+        } else {
+          paramsContainer.classList.add("hidden");
+        }
+
+        // POST Body
+        const bodyContainer = document.getElementById("body-container");
+        const bodyGrid = document.getElementById("body-form-grid");
+        bodyGrid.innerHTML = "";
+        if (ep.method === "POST") {
+          bodyContainer.classList.remove("hidden");
+          (ep.body_fields || []).forEach((f) => {
+            const div = document.createElement("div");
+            div.className = "field" + (f.type === "json" ? " full" : "");
+            const reqTag = f.required
+              ? `<span class="req">requerido</span>`
+              : `<span class="opt">opcional</span>`;
+
+            if (f.type === "select") {
+              const opts = (f.choices || [])
+                .map((c) => `<option value="${escapeHtml(c)}" ${c === f.default ? "selected" : ""}>${escapeHtml(c)}</option>`)
+                .join("");
+              div.innerHTML = `
+                <label for="body-field-${f.name}">${escapeHtml(f.label || f.name)} ${reqTag}</label>
+                <select id="body-field-${f.name}">${opts}</select>
+              `;
+            } else if (f.type === "boolean") {
+              div.innerHTML = `
+                <label>${escapeHtml(f.label || f.name)} ${reqTag}</label>
+                <label class="checkbox-row">
+                  <input type="checkbox" id="body-field-${f.name}" ${f.default ? "checked" : ""} />
+                  <span>${escapeHtml(f.placeholder || "Activado")}</span>
+                </label>
+              `;
+            } else if (f.type === "json") {
+              const val = f.default !== undefined ? JSON.stringify(f.default, null, 2) : "";
+              div.innerHTML = `
+                <label for="body-field-${f.name}">${escapeHtml(f.label || f.name)} ${reqTag}</label>
+                <textarea id="body-field-${f.name}" class="code" placeholder="${escapeHtml(f.placeholder || "")}">${escapeHtml(val)}</textarea>
+              `;
+            } else if (f.type === "uuid") {
+              div.innerHTML = `
+                <label for="body-field-${f.name}">
+                  <span>${escapeHtml(f.label || f.name)}</span>
+                  <button type="button" class="btn sm" data-uuid-for="body-field-${f.name}">Generar UUID</button>
+                </label>
+                <input type="text" id="body-field-${f.name}" value="${escapeHtml(f.default || generateUuid())}" placeholder="UUID" />
+              `;
+              div.querySelector("button").addEventListener("click", () => {
+                const inp = document.getElementById(`body-field-${f.name}`);
+                inp.value = generateUuid();
+                syncFormToJson();
+              });
+            } else {
+              const inputType = f.type === "integer" || f.type === "number" ? "number"
+                : f.type === "password" ? "password"
+                : f.type === "email" ? "email"
+                : f.type === "date" ? "date"
+                : "text";
+              const stepAttr = f.type === "number" ? 'step="0.01"' : "";
+              div.innerHTML = `
+                <label for="body-field-${f.name}">${escapeHtml(f.label || f.name)} ${reqTag}</label>
+                <input type="${inputType}" ${stepAttr} id="body-field-${f.name}" value="${escapeHtml(f.default ?? "")}" placeholder="${escapeHtml(f.placeholder || "")}" />
+              `;
+            }
+
+            div.querySelectorAll("input, select, textarea").forEach((el) => {
+              el.addEventListener("input", syncFormToJson);
+              el.addEventListener("change", syncFormToJson);
+            });
+            bodyGrid.appendChild(div);
+          });
+
+          const initialJson = ep.example_body
+            ? JSON.stringify(ep.example_body, null, 2)
+            : JSON.stringify(collectPayloadFromForm(ep), null, 2);
+          document.getElementById("body-json-input").value = initialJson;
+          document.getElementById("btn-execute").textContent = "Enviar solicitud (POST)";
+        } else {
+          bodyContainer.classList.add("hidden");
+          document.getElementById("btn-execute").textContent = "Ejecutar consulta (GET)";
+        }
+
+        updateUrlPreview();
+        if (autoRun) executeActiveEndpoint();
+      }
+
+      // Tabs: Body (Form vs JSON)
+      document.querySelectorAll("[data-body-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeBodyTab = btn.dataset.bodyTab;
+          document.querySelectorAll("[data-body-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+          document.getElementById("body-form-panel").classList.toggle("hidden", activeBodyTab !== "form");
+          document.getElementById("body-json-panel").classList.toggle("hidden", activeBodyTab !== "json");
+          if (activeBodyTab === "json") syncFormToJson();
+        });
+      });
+
+      document.getElementById("btn-format-json").addEventListener("click", () => {
+        const ta = document.getElementById("body-json-input");
+        try {
+          ta.value = JSON.stringify(JSON.parse(ta.value), null, 2);
+        } catch (e) {
+          alert("JSON inválido: " + e.message);
+        }
+      });
+
+      document.getElementById("btn-reset-json").addEventListener("click", () => {
+        if (!activeEndpoint) return;
+        const payload = activeEndpoint.example_body || collectPayloadFromForm(activeEndpoint);
+        document.getElementById("body-json-input").value = JSON.stringify(payload, null, 2);
+      });
+
+      // Tabs: Response (Table vs JSON)
+      document.querySelectorAll("[data-resp-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeRespTab = btn.dataset.respTab;
+          document.querySelectorAll("[data-resp-tab]").forEach((b) => b.classList.toggle("active", b === btn));
+          document.getElementById("resp-table-panel").classList.toggle("hidden", activeRespTab !== "table");
+          document.getElementById("resp-json-panel").classList.toggle("hidden", activeRespTab !== "json");
+        });
+      });
+
+      document.getElementById("btn-copy-resp").addEventListener("click", () => {
+        const txt = document.getElementById("resp-json-pre").textContent;
+        if (navigator.clipboard) navigator.clipboard.writeText(txt);
+      });
+
+      document.getElementById("btn-clear-resp").addEventListener("click", () => {
+        lastRawResponse = null;
+        const st = document.getElementById("resp-status");
+        st.textContent = "Sin ejecutar";
+        st.className = "status-pill idle";
+        document.getElementById("resp-time").textContent = "";
+        document.getElementById("resp-count").textContent = "";
+        document.getElementById("resp-json-pre").textContent = "{}";
+        document.getElementById("table-filter").classList.add("hidden");
+        document.getElementById("resp-table-wrap").innerHTML =
+          `<div class="empty-state">Ejecuta una consulta GET o POST para ver la respuesta aquí.</div>`;
+      });
+
+      function renderTable(data, filterText = "") {
+        const wrap = document.getElementById("resp-table-wrap");
+        const filterInp = document.getElementById("table-filter");
+
+        let rows = [];
+        if (Array.isArray(data)) {
+          rows = data;
+        } else if (data && typeof data === "object") {
+          rows = [data];
+        } else {
+          filterInp.classList.add("hidden");
+          wrap.innerHTML = `<div class="empty-state">${escapeHtml(String(data))}</div>`;
+          return;
+        }
+
+        if (!rows.length) {
+          filterInp.classList.add("hidden");
+          wrap.innerHTML = `<div class="empty-state">La consulta respondió correctamente pero no devolvió registros (lista vacía).</div>`;
+          return;
+        }
+
+        filterInp.classList.remove("hidden");
+        const q = filterText.trim().toLowerCase();
+        const filtered = q
+          ? rows.filter((r) => JSON.stringify(r).toLowerCase().includes(q))
+          : rows;
+
+        if (!filtered.length) {
+          wrap.innerHTML = `<div class="empty-state">No hay filas que coincidan con "${escapeHtml(filterText)}".</div>`;
+          return;
+        }
+
+        const cols = [];
+        filtered.forEach((r) => {
+          if (r && typeof r === "object") {
+            Object.keys(r).forEach((k) => {
+              if (!cols.includes(k)) cols.push(k);
+            });
+          }
+        });
+
+        const thead = `<thead><tr>${cols.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>`;
+        const tbody = `<tbody>${filtered.map((r) => {
+          return `<tr>${cols.map((c) => {
+            const v = r ? r[c] : "";
+            if (v === null || v === undefined) return `<td style="color:var(--muted);">—</td>`;
+            if (typeof v === "object") return `<td><code style="font-size:11px;">${escapeHtml(JSON.stringify(v))}</code></td>`;
+            return `<td>${escapeHtml(String(v))}</td>`;
+          }).join("")}</tr>`;
+        }).join("")}</tbody>`;
+
+        wrap.innerHTML = `<table>${thead}${tbody}</table>`;
+      }
+
+      document.getElementById("table-filter").addEventListener("input", (e) => {
+        if (lastRawResponse !== null) renderTable(lastRawResponse, e.target.value);
+      });
+
+      async function executeActiveEndpoint() {
+        if (!activeEndpoint) return;
+        const url = buildResolvedUrl(activeEndpoint);
+        const headers = { "Accept": "application/json" };
+
+        const tenantVal = document.getElementById("hdr-tenant").value.trim();
+        if (tenantVal) headers["X-Tenant-ID"] = tenantVal;
+        const jwtVal = document.getElementById("hdr-jwt").value.trim();
+        if (jwtVal) headers["Authorization"] = jwtVal.startsWith("Bearer ") ? jwtVal : `Bearer ${jwtVal}`;
+
+        const fetchOpts = { method: activeEndpoint.method, headers };
+        if (activeEndpoint.method === "POST") {
+          headers["Content-Type"] = "application/json";
+          try {
+            const bodyObj = activeBodyTab === "json"
+              ? JSON.parse(document.getElementById("body-json-input").value || "{}")
+              : collectPayloadFromForm(activeEndpoint);
+            fetchOpts.body = JSON.stringify(bodyObj);
+          } catch (err) {
+            const st = document.getElementById("resp-status");
+            st.textContent = "Error en JSON";
+            st.className = "status-pill err";
+            document.getElementById("resp-json-pre").textContent = err.message;
+            return;
+          }
+        }
+
+        const st = document.getElementById("resp-status");
+        st.textContent = "Consultando...";
+        st.className = "status-pill idle";
+        const t0 = performance.now();
+
+        try {
+          const resp = await fetch(url, fetchOpts);
+          const ms = Math.round(performance.now() - t0);
+          const text = await resp.text();
+          let parsed;
+          try { parsed = JSON.parse(text); } catch { parsed = text; }
+
+          lastRawResponse = parsed;
+          st.textContent = `${resp.status} ${resp.statusText || ""}`.trim();
+          st.className = "status-pill " + (resp.ok ? "ok" : "err");
+          document.getElementById("resp-time").textContent = `${ms} ms`;
+          document.getElementById("resp-count").textContent = Array.isArray(parsed)
+            ? `${parsed.length} registro(s)`
+            : "";
+          document.getElementById("resp-json-pre").textContent =
+            typeof parsed === "string" ? parsed : JSON.stringify(parsed, null, 2);
+          document.getElementById("table-filter").value = "";
+          renderTable(parsed);
+        } catch (err) {
+          st.textContent = "Error de red";
+          st.className = "status-pill err";
+          document.getElementById("resp-json-pre").textContent = String(err);
+          document.getElementById("resp-table-wrap").innerHTML =
+            `<div class="empty-state">Error de conexión: ${escapeHtml(String(err))}</div>`;
+        }
+      }
+
+      document.getElementById("btn-execute").addEventListener("click", executeActiveEndpoint);
+
+      // Initialize: select first parameter-less GET endpoint and auto-load it
+      renderSidebar();
+      const defaultEp = ENDPOINTS.find(
+        (ep) => ep.method === "GET"
+          && !(ep.path_params && ep.path_params.length)
+          && !(ep.query_params || []).some((q) => q.required)
+      ) || ENDPOINTS[0];
+      if (defaultEp) selectEndpoint(defaultEp, true);
+    })();
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
