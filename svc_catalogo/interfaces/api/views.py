@@ -1,9 +1,12 @@
 """
 Controladores REST (ViewSets) para Catálogo de Productos.
 """
+from django.db import IntegrityError
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from shared_kernel.infrastructure.rbac import method_table_permission
+
+from ...infrastructure.persistence.models import CategoriaModel, PaisModel, ProductoModel
 
 from ..serializers.catalogo_serializers import (
     PaisSerializer, CategoriaSerializer, ProductoSerializer
@@ -62,6 +65,37 @@ class PaisViewSet(viewsets.ViewSet):
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+    def partial_update(self, request, pk=None):
+        try:
+            obj = PaisModel.objects.get(id_pais=pk)
+        except (PaisModel.DoesNotExist, ValueError):
+            return Response({"error": "País no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("codigo_iso", "nombre", "moneda_oficial", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        try:
+            obj.save()
+        except IntegrityError as exc:
+            return Response({"error": f"Conflicto de integridad: {exc}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_pais": obj.id_pais,
+            "codigo_iso": obj.codigo_iso,
+            "nombre": obj.nombre,
+            "moneda_oficial": obj.moneda_oficial,
+            "estado": obj.estado,
+        }, status=status.HTTP_200_OK)
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = PaisModel.objects.get(id_pais=pk)
+        except (PaisModel.DoesNotExist, ValueError):
+            return Response({"error": "País no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response({"error": "No se puede eliminar el país porque está referenciado por productos o proveedores."}, status=status.HTTP_409_CONFLICT)
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
+
 
 class CategoriaViewSet(viewsets.ViewSet):
     """Endpoints de Categorías de Catálogo."""
@@ -95,6 +129,36 @@ class CategoriaViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = CategoriaModel.objects.get(id_categoria=pk)
+        except (CategoriaModel.DoesNotExist, ValueError):
+            return Response({"error": "Categoría no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("nombre", "descripcion", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        try:
+            obj.save()
+        except IntegrityError as exc:
+            return Response({"error": f"Conflicto de integridad: {exc}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_categoria": obj.id_categoria,
+            "nombre": obj.nombre,
+            "descripcion": obj.descripcion,
+            "estado": obj.estado,
+        }, status=status.HTTP_200_OK)
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = CategoriaModel.objects.get(id_categoria=pk)
+        except (CategoriaModel.DoesNotExist, ValueError):
+            return Response({"error": "Categoría no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response({"error": "No se puede eliminar la categoría porque tiene productos asociados."}, status=status.HTTP_409_CONFLICT)
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class ProductoViewSet(viewsets.ViewSet):
@@ -177,3 +241,42 @@ class ProductoViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def _find_producto(self, pk):
+        if pk and str(pk).isdigit():
+            return ProductoModel.objects.filter(id_producto=int(pk)).first()
+        return ProductoModel.objects.filter(sku=pk).first()
+
+    def partial_update(self, request, pk=None):
+        prod = self._find_producto(pk)
+        if not prod:
+            return Response({"error": f"Producto {pk} no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("sku", "nombre", "unidad_medida", "precio_lista", "origen_comercial", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(prod, field, request.data[field])
+        if "id_categoria" in request.data and request.data["id_categoria"] is not None:
+            prod.id_categoria_id = int(request.data["id_categoria"])
+        try:
+            prod.save()
+        except IntegrityError as exc:
+            return Response({"error": f"Conflicto de integridad: {exc}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_producto": prod.id_producto,
+            "sku": prod.sku,
+            "nombre": prod.nombre,
+            "id_categoria": prod.id_categoria_id,
+            "unidad_medida": prod.unidad_medida,
+            "precio_lista": float(prod.precio_lista),
+            "origen_comercial": prod.origen_comercial,
+            "estado": prod.estado,
+        }, status=status.HTTP_200_OK)
+
+    def destroy(self, request, pk=None):
+        prod = self._find_producto(pk)
+        if not prod:
+            return Response({"error": f"Producto {pk} no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            prod.delete()
+        except IntegrityError:
+            return Response({"error": "No se puede eliminar el producto porque tiene movimientos o registros asociados."}, status=status.HTTP_409_CONFLICT)
+        return Response({"deleted": True}, status=status.HTTP_200_OK)

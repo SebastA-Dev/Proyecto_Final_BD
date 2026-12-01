@@ -176,3 +176,36 @@ def test_inventarios_list_usa_sede_por_defecto(api_client, inventario_fixture):
     res_ajustes = api_client.get("/api/v1/ajustes/")
     assert res_ajustes.status_code == 200
     assert res_ajustes.json() == []
+
+
+
+def _client_for(rol, user_id=60):
+    c = APIClient()
+    c.credentials(
+        HTTP_AUTHORIZATION="Bearer "
+        + generate_jwt({"user_id": user_id, "username": f"u_{rol.lower()}", "rol": rol, "sede_id": 1})
+    )
+    return c
+
+
+@pytest.mark.django_db
+def test_rbac_patch_y_delete_inventario_llave_compuesta(api_client, inventario_fixture):
+    url = "/api/v1/inventarios/1/1/100/"
+    auditor = _client_for("AUDITOR")
+    resp_inv = _client_for("RESPONSABLE_INVENTARIO")
+
+    # Solo lectura: 403 en ambos
+    assert auditor.patch(url, {"stock_minimo": 1}, format="json").status_code == 403
+    assert auditor.delete(url).status_code == 403
+
+    # LECTURA_ESCRITURA: puede actualizar, no eliminar
+    res = resp_inv.patch(url, {"stock_minimo": 25, "existencia_fisica": 90}, format="json")
+    assert res.status_code == 200
+    assert res.json()["stock_minimo"] == 25
+    assert res.json()["existencia_disponible"] == 70
+    assert resp_inv.delete(url).status_code == 403
+
+    # ADMINISTRADOR: puede eliminar
+    assert api_client.delete(url).status_code == 200
+    assert not ItemInventarioModel.objects.filter(id_sede=1, id_almacen=1, id_producto=100).exists()
+    assert api_client.patch(url, {"stock_minimo": 1}, format="json").status_code == 404

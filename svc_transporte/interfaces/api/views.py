@@ -1,6 +1,7 @@
 """
 Controladores REST (ViewSets) para Logística y Transporte (ITransporteAPI).
 """
+from django.db import IntegrityError
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from shared_kernel.infrastructure.rbac import method_table_permission
@@ -13,6 +14,9 @@ from ...application.services.transporte_services import TransporteApplicationSer
 from ...application.dtos.transporte_dtos import (
     RegistrarEmpresaTransporteDTO, RegistrarVehiculoDTO,
     RegistrarConductorDTO, ProgramarDespachoDTO
+)
+from ...infrastructure.persistence.models import (
+    EmpresaTransporteModel, VehiculoModel, ConductorModel, DespachoTransporteModel
 )
 from ...infrastructure.persistence.repositories import (
     DjangoEmpresaTransporteRepository, DjangoVehiculoRepository,
@@ -76,6 +80,86 @@ class EmpresaTransporteViewSet(viewsets.ViewSet):
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+    def partial_update(self, request, pk=None):
+        try:
+            obj = DespachoTransporteModel.objects.get(id_despacho=pk)
+        except (DespachoTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Despacho no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("numero_guia", "tipo_operacion", "modalidad_envio", "costo_flete", "estado_envio", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_vehiculo" in request.data and request.data["id_vehiculo"] is not None:
+            obj.id_vehiculo_id = int(request.data["id_vehiculo"])
+        if "id_conductor" in request.data and request.data["id_conductor"] is not None:
+            obj.id_conductor_id = int(request.data["id_conductor"])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_despacho": str(obj.id_despacho),
+            "id_relacion": str(obj.id_relacion),
+            "id_vehiculo": obj.id_vehiculo_id,
+            "id_conductor": obj.id_conductor_id,
+            "numero_guia": obj.numero_guia,
+            "tipo_operacion": obj.tipo_operacion,
+            "modalidad_envio": obj.modalidad_envio,
+            "fecha_salida": obj.fecha_salida.isoformat(),
+            "costo_flete": float(obj.costo_flete),
+            "estado_envio": obj.estado_envio,
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = DespachoTransporteModel.objects.get(id_despacho=pk)
+        except (DespachoTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Despacho no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el despacho porque tiene movimientos asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = EmpresaTransporteModel.objects.get(id_transportadora=pk)
+        except (EmpresaTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Transportadora no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("identificacion", "razon_social", "telefono", "correo", "es_flota_propia", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_transportadora": obj.id_transportadora,
+            "identificacion": obj.identificacion,
+            "razon_social": obj.razon_social,
+            "telefono": obj.telefono,
+            "correo": obj.correo,
+            "es_flota_propia": obj.es_flota_propia,
+            "estado": obj.estado,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = EmpresaTransporteModel.objects.get(id_transportadora=pk)
+        except (EmpresaTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Transportadora no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar la transportadora porque tiene vehículos o conductores asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
+
 
 class VehiculoViewSet(viewsets.ViewSet):
     permission_classes = [method_table_permission("transporte", "vehiculos")]
@@ -130,6 +214,87 @@ class VehiculoViewSet(viewsets.ViewSet):
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+    def partial_update(self, request, pk=None):
+        try:
+            obj = DespachoTransporteModel.objects.get(id_despacho=pk)
+        except (DespachoTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Despacho no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("numero_guia", "tipo_operacion", "modalidad_envio", "costo_flete", "estado_envio", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_vehiculo" in request.data and request.data["id_vehiculo"] is not None:
+            obj.id_vehiculo_id = int(request.data["id_vehiculo"])
+        if "id_conductor" in request.data and request.data["id_conductor"] is not None:
+            obj.id_conductor_id = int(request.data["id_conductor"])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_despacho": str(obj.id_despacho),
+            "id_relacion": str(obj.id_relacion),
+            "id_vehiculo": obj.id_vehiculo_id,
+            "id_conductor": obj.id_conductor_id,
+            "numero_guia": obj.numero_guia,
+            "tipo_operacion": obj.tipo_operacion,
+            "modalidad_envio": obj.modalidad_envio,
+            "fecha_salida": obj.fecha_salida.isoformat(),
+            "costo_flete": float(obj.costo_flete),
+            "estado_envio": obj.estado_envio,
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = DespachoTransporteModel.objects.get(id_despacho=pk)
+        except (DespachoTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Despacho no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el despacho porque tiene movimientos asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = VehiculoModel.objects.get(id_vehiculo=pk)
+        except (VehiculoModel.DoesNotExist, ValueError):
+            return Response({"error": "Vehículo no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("placa", "tipo_vehiculo", "capacidad_kg", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_transportadora" in request.data and request.data["id_transportadora"] is not None:
+            obj.id_transportadora_id = int(request.data["id_transportadora"])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_vehiculo": obj.id_vehiculo,
+            "id_transportadora": obj.id_transportadora_id,
+            "placa": obj.placa,
+            "tipo_vehiculo": obj.tipo_vehiculo,
+            "capacidad_kg": float(obj.capacidad_kg),
+            "estado": obj.estado,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = VehiculoModel.objects.get(id_vehiculo=pk)
+        except (VehiculoModel.DoesNotExist, ValueError):
+            return Response({"error": "Vehículo no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el vehículo porque tiene despachos asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
+
 
 class ConductorViewSet(viewsets.ViewSet):
     permission_classes = [method_table_permission("transporte", "conductores")]
@@ -180,6 +345,88 @@ class ConductorViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = DespachoTransporteModel.objects.get(id_despacho=pk)
+        except (DespachoTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Despacho no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("numero_guia", "tipo_operacion", "modalidad_envio", "costo_flete", "estado_envio", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_vehiculo" in request.data and request.data["id_vehiculo"] is not None:
+            obj.id_vehiculo_id = int(request.data["id_vehiculo"])
+        if "id_conductor" in request.data and request.data["id_conductor"] is not None:
+            obj.id_conductor_id = int(request.data["id_conductor"])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_despacho": str(obj.id_despacho),
+            "id_relacion": str(obj.id_relacion),
+            "id_vehiculo": obj.id_vehiculo_id,
+            "id_conductor": obj.id_conductor_id,
+            "numero_guia": obj.numero_guia,
+            "tipo_operacion": obj.tipo_operacion,
+            "modalidad_envio": obj.modalidad_envio,
+            "fecha_salida": obj.fecha_salida.isoformat(),
+            "costo_flete": float(obj.costo_flete),
+            "estado_envio": obj.estado_envio,
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = DespachoTransporteModel.objects.get(id_despacho=pk)
+        except (DespachoTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Despacho no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el despacho porque tiene movimientos asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = ConductorModel.objects.get(id_conductor=pk)
+        except (ConductorModel.DoesNotExist, ValueError):
+            return Response({"error": "Conductor no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("num_documento", "nombre_completo", "categoria_licencia", "telefono", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_transportadora" in request.data and request.data["id_transportadora"] is not None:
+            obj.id_transportadora_id = int(request.data["id_transportadora"])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_conductor": obj.id_conductor,
+            "id_transportadora": obj.id_transportadora_id,
+            "num_documento": obj.num_documento,
+            "nombre_completo": obj.nombre_completo,
+            "categoria_licencia": obj.categoria_licencia,
+            "telefono": obj.telefono,
+            "estado": obj.estado,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = ConductorModel.objects.get(id_conductor=pk)
+        except (ConductorModel.DoesNotExist, ValueError):
+            return Response({"error": "Conductor no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el conductor porque tiene despachos asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class DespachoViewSet(viewsets.ViewSet):
@@ -264,3 +511,47 @@ class DespachoViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = DespachoTransporteModel.objects.get(id_despacho=pk)
+        except (DespachoTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Despacho no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("numero_guia", "tipo_operacion", "modalidad_envio", "costo_flete", "estado_envio", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_vehiculo" in request.data and request.data["id_vehiculo"] is not None:
+            obj.id_vehiculo_id = int(request.data["id_vehiculo"])
+        if "id_conductor" in request.data and request.data["id_conductor"] is not None:
+            obj.id_conductor_id = int(request.data["id_conductor"])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_despacho": str(obj.id_despacho),
+            "id_relacion": str(obj.id_relacion),
+            "id_vehiculo": obj.id_vehiculo_id,
+            "id_conductor": obj.id_conductor_id,
+            "numero_guia": obj.numero_guia,
+            "tipo_operacion": obj.tipo_operacion,
+            "modalidad_envio": obj.modalidad_envio,
+            "fecha_salida": obj.fecha_salida.isoformat(),
+            "costo_flete": float(obj.costo_flete),
+            "estado_envio": obj.estado_envio,
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = DespachoTransporteModel.objects.get(id_despacho=pk)
+        except (DespachoTransporteModel.DoesNotExist, ValueError):
+            return Response({"error": "Despacho no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el despacho porque tiene movimientos asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)

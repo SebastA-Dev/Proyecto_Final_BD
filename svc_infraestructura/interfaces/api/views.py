@@ -1,9 +1,12 @@
 """
 Controladores REST (ViewSets) para Infraestructura y Sedes.
 """
+from django.db import IntegrityError
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from shared_kernel.infrastructure.rbac import method_table_permission
+
+from ...infrastructure.persistence.models import AlmacenModel, SedeModel
 
 from ..serializers.infraestructura_serializers import (
     SedeSerializer, HorarioOperacionSerializer,
@@ -81,6 +84,37 @@ class SedeViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        sede = SedeModel.objects.filter(id_sede=int(pk)).first()
+        if not sede:
+            return Response({"error": f"Sede {pk} no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("nombre", "ciudad", "direccion", "tipo_sede", "telefono_contacto", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(sede, field, request.data[field])
+        try:
+            sede.save()
+        except IntegrityError as exc:
+            return Response({"error": f"Conflicto de integridad: {exc}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_sede": sede.id_sede,
+            "nombre": sede.nombre,
+            "ciudad": sede.ciudad,
+            "direccion": sede.direccion,
+            "tipo_sede": sede.tipo_sede,
+            "telefono_contacto": sede.telefono_contacto,
+            "estado": sede.estado,
+        }, status=status.HTTP_200_OK)
+
+    def destroy(self, request, pk=None):
+        sede = SedeModel.objects.filter(id_sede=int(pk)).first()
+        if not sede:
+            return Response({"error": f"Sede {pk} no encontrada."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            sede.delete()
+        except IntegrityError:
+            return Response({"error": "No se puede eliminar la sede porque tiene almacenes u operaciones asociadas."}, status=status.HTTP_409_CONFLICT)
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class HorarioOperacionViewSet(viewsets.ViewSet):
@@ -184,6 +218,36 @@ class AlmacenViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        almacen = AlmacenModel.objects.filter(id_almacen=int(pk)).first()
+        if not almacen:
+            return Response({"error": f"Almacén {pk} no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("nombre", "tipo_almacen", "area_metros_cuadrados", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(almacen, field, request.data[field])
+        try:
+            almacen.save()
+        except IntegrityError as exc:
+            return Response({"error": f"Conflicto de integridad: {exc}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_almacen": almacen.id_almacen,
+            "id_sede": almacen.id_sede_id,
+            "nombre": almacen.nombre,
+            "tipo_almacen": almacen.tipo_almacen,
+            "area_metros_cuadrados": float(almacen.area_metros_cuadrados),
+            "estado": almacen.estado,
+        }, status=status.HTTP_200_OK)
+
+    def destroy(self, request, pk=None):
+        almacen = AlmacenModel.objects.filter(id_almacen=int(pk)).first()
+        if not almacen:
+            return Response({"error": f"Almacén {pk} no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            almacen.delete()
+        except IntegrityError:
+            return Response({"error": "No se puede eliminar el almacén porque tiene inventario o ubicaciones asociadas."}, status=status.HTTP_409_CONFLICT)
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class UbicacionAlmacenViewSet(viewsets.ViewSet):

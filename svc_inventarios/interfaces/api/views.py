@@ -1,6 +1,7 @@
 """
 Controladores REST (ViewSets y APIViews) para Inventarios y Transferencias (IInventariosAPI).
 """
+from django.db import IntegrityError
 from rest_framework import status, viewsets
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -15,6 +16,7 @@ from ...application.dtos.inventarios_dtos import (
     InicializarStockDTO, ReservarStockDTO, LiberarStockDTO,
     CrearTransferenciaDTO, DetalleTransferenciaInputDTO, RegistrarAjusteDTO
 )
+from ...infrastructure.persistence.models import ItemInventarioModel, TransferenciaModel
 from ...infrastructure.persistence.repositories import (
     DjangoInventarioRepository, DjangoTransferenciaRepository, DjangoAjusteRepository
 )
@@ -92,6 +94,54 @@ class InventarioViewSet(viewsets.ViewSet):
             }, status=status.HTTP_201_CREATED)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, id_sede=None, id_almacen=None, id_producto=None):
+        qs = ItemInventarioModel.objects.filter(
+            id_sede=int(id_sede),
+            id_almacen=int(id_almacen),
+            id_producto=int(id_producto),
+        )
+        obj = qs.first()
+        if not obj:
+            return Response({"error": "Registro de inventario no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        updates = {}
+        for field in ("id_ubicacion", "existencia_fisica", "existencia_reservada", "stock_minimo"):
+            if field in request.data and request.data[field] is not None:
+                updates[field] = int(request.data[field])
+        try:
+            if updates:
+                qs.update(**updates)
+                obj = qs.first()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_sede": obj.id_sede,
+            "id_almacen": obj.id_almacen,
+            "id_producto": obj.id_producto,
+            "id_ubicacion": obj.id_ubicacion,
+            "existencia_fisica": obj.existencia_fisica,
+            "existencia_reservada": obj.existencia_reservada,
+            "existencia_disponible": max(0, obj.existencia_fisica - obj.existencia_reservada),
+            "stock_minimo": obj.stock_minimo,
+            "fecha_actualizacion": obj.fecha_actualizacion.isoformat(),
+        }, status=status.HTTP_200_OK)
+
+    def destroy(self, request, id_sede=None, id_almacen=None, id_producto=None):
+        qs = ItemInventarioModel.objects.filter(
+            id_sede=int(id_sede),
+            id_almacen=int(id_almacen),
+            id_producto=int(id_producto),
+        )
+        if not qs.exists():
+            return Response({"error": "Registro de inventario no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            qs.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el registro de inventario porque tiene movimientos asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class ReservarStockAPIView(APIView):
@@ -210,6 +260,45 @@ class TransferenciaViewSet(viewsets.ViewSet):
             }, status=status.HTTP_201_CREATED)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = TransferenciaModel.objects.get(id_transferencia=pk)
+        except (TransferenciaModel.DoesNotExist, ValueError):
+            return Response({"error": "Transferencia no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("estado", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_despacho" in request.data and request.data["id_despacho"]:
+            obj.id_despacho = request.data["id_despacho"]
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_transferencia": str(obj.id_transferencia),
+            "id_relacion": str(obj.id_relacion),
+            "id_almacen_origen": obj.id_almacen_origen,
+            "id_almacen_destino": obj.id_almacen_destino,
+            "id_despacho": str(obj.id_despacho) if obj.id_despacho else None,
+            "fecha_solicitud": obj.fecha_solicitud.isoformat(),
+            "estado": obj.estado,
+            "rechazo": obj.rechazo,
+        }, status=status.HTTP_200_OK)
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = TransferenciaModel.objects.get(id_transferencia=pk)
+        except (TransferenciaModel.DoesNotExist, ValueError):
+            return Response({"error": "Transferencia no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar la transferencia porque tiene registros asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class AjusteViewSet(viewsets.ViewSet):

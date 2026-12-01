@@ -1,6 +1,7 @@
 """
 Controladores REST (ViewSets) para Ventas, Pagos y Devoluciones (IVentasAPI).
 """
+from django.db import IntegrityError
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -14,6 +15,7 @@ from ...application.dtos.ventas_dtos import (
     CrearPedidoDTO, DetallePedidoInputDTO,
     RegistrarPagoDTO, RegistrarDevolucionDTO, DetalleDevolucionInputDTO
 )
+from ...infrastructure.persistence.models import PedidoVentaModel, PagoModel, DevolucionModel
 from ...infrastructure.persistence.repositories import (
     DjangoPedidoVentaRepository, DjangoPagoRepository, DjangoDevolucionRepository
 )
@@ -156,6 +158,49 @@ class PedidoVentaViewSet(viewsets.ViewSet):
             "rechazo": res.rechazo
         }, status=status.HTTP_200_OK)
 
+    def partial_update(self, request, pk=None):
+        try:
+            obj = PedidoVentaModel.objects.get(id_pedido=pk)
+        except (PedidoVentaModel.DoesNotExist, ValueError):
+            return Response({"error": "Pedido no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("estado", "total_registrado", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_despacho" in request.data:
+            obj.id_despacho = request.data["id_despacho"] or None
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_pedido": str(obj.id_pedido),
+            "id_sede": obj.id_sede,
+            "id_relacion": str(obj.id_relacion),
+            "id_almacen": obj.id_almacen,
+            "id_cliente": obj.id_cliente,
+            "id_direccion_entrega": str(obj.id_direccion_entrega),
+            "id_empleado": obj.id_empleado,
+            "id_despacho": str(obj.id_despacho) if obj.id_despacho else None,
+            "fecha_pedido": obj.fecha_pedido.isoformat(),
+            "estado": obj.estado,
+            "total_registrado": float(obj.total_registrado),
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = PedidoVentaModel.objects.get(id_pedido=pk)
+        except (PedidoVentaModel.DoesNotExist, ValueError):
+            return Response({"error": "Pedido no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el pedido porque tiene pagos o devoluciones asociadas."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
+
 
 class PagoViewSet(viewsets.ViewSet):
     """Endpoints de Registro y Confirmación de Pagos."""
@@ -206,6 +251,43 @@ class PagoViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
         except PagoInvalidoException as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = PagoModel.objects.get(id_pago=pk)
+        except (PagoModel.DoesNotExist, ValueError):
+            return Response({"error": "Pago no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("valor", "medio_pago", "estado", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_pago": str(obj.id_pago),
+            "id_pedido": str(obj.pedido_id),
+            "id_sede": obj.id_sede,
+            "valor": float(obj.valor),
+            "medio_pago": obj.medio_pago,
+            "estado": obj.estado,
+            "fecha_pago": obj.fecha_pago.isoformat(),
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = PagoModel.objects.get(id_pago=pk)
+        except (PagoModel.DoesNotExist, ValueError):
+            return Response({"error": "Pago no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el pago por restricción de integridad."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class DevolucionViewSet(viewsets.ViewSet):
@@ -266,3 +348,42 @@ class DevolucionViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = DevolucionModel.objects.get(id_devolucion=pk)
+        except (DevolucionModel.DoesNotExist, ValueError):
+            return Response({"error": "Devolución no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("estado", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_motivo" in request.data and request.data["id_motivo"] is not None:
+            obj.motivo_id = int(request.data["id_motivo"])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_devolucion": str(obj.id_devolucion),
+            "id_relacion": str(obj.id_relacion),
+            "id_pedido": str(obj.pedido_id),
+            "id_sede": obj.id_sede,
+            "id_motivo": obj.motivo_id,
+            "fecha_devolucion": obj.fecha_solicitud.isoformat(),
+            "estado": obj.estado,
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = DevolucionModel.objects.get(id_devolucion=pk)
+        except (DevolucionModel.DoesNotExist, ValueError):
+            return Response({"error": "Devolución no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar la devolución porque tiene detalles asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)

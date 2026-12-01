@@ -1,16 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Building2, Loader2, Plus, Warehouse } from "lucide-react";
+import { ConfirmDeleteModal } from "../../../components/ConfirmDeleteModal";
 import { Modal } from "../../../components/Modal";
 import { Pagination } from "../../../components/Pagination";
 import { PermissionGate } from "../../../components/PermissionGate";
+import { RowActions } from "../../../components/RowActions";
 import { useToast } from "../../../components/ToastProvider";
+import { useAuth } from "../../../context/AuthContext";
 import { usePagination } from "../../../hooks/usePagination";
 import { apiRequest, HttpError } from "../../../lib/apiClient";
+import { canAccess } from "../../../lib/rbac";
 import type { AlmacenRecord, SedeRecord } from "../../../types/operations";
 
 type InfraTab = "sedes" | "almacenes";
 
 export function InfrastructurePage() {
+  const { user } = useAuth();
   const { notify } = useToast();
   const [tab, setTab] = useState<InfraTab>("sedes");
   const [sedes, setSedes] = useState<SedeRecord[]>([]);
@@ -21,8 +26,22 @@ export function InfrastructurePage() {
   const almacenesPager = usePagination(almacenes, 15);
 
   const [sedeModal, setSedeModal] = useState(false);
+  const [editingSedeId, setEditingSedeId] = useState<number | null>(null);
   const [almacenModal, setAlmacenModal] = useState(false);
+  const [editingAlmacenId, setEditingAlmacenId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: "sede" | "almacen";
+    id: number;
+    label: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const canActSedes =
+    canAccess(user, "infraestructura", "sedes", "UPDATE") ||
+    canAccess(user, "infraestructura", "sedes", "DELETE");
+  const canActAlmacenes =
+    canAccess(user, "infraestructura", "almacenes", "UPDATE") ||
+    canAccess(user, "infraestructura", "almacenes", "DELETE");
 
   const [sedeForm, setSedeForm] = useState({
     nombre: "",
@@ -30,6 +49,7 @@ export function InfrastructurePage() {
     direccion: "",
     tipo_sede: "MIXTA",
     telefono_contacto: "",
+    estado: "ACTIVA",
   });
 
   const [almacenForm, setAlmacenForm] = useState({
@@ -37,6 +57,7 @@ export function InfrastructurePage() {
     nombre: "",
     tipo_almacen: "PRINCIPAL",
     area_metros_cuadrados: "500",
+    estado: "ACTIVO",
   });
 
   const loadData = useCallback(async () => {
@@ -68,50 +89,138 @@ export function InfrastructurePage() {
     return m;
   }, [sedes]);
 
-  const handleCreateSede = async (e: React.FormEvent) => {
+  const openCreateSede = () => {
+    setEditingSedeId(null);
+    setSedeForm({
+      nombre: "",
+      ciudad: "",
+      direccion: "",
+      tipo_sede: "MIXTA",
+      telefono_contacto: "",
+      estado: "ACTIVA",
+    });
+    setSedeModal(true);
+  };
+
+  const openEditSede = (s: SedeRecord) => {
+    setEditingSedeId(s.id_sede);
+    setSedeForm({
+      nombre: s.nombre,
+      ciudad: s.ciudad,
+      direccion: s.direccion,
+      tipo_sede: s.tipo_sede,
+      telefono_contacto: s.telefono_contacto,
+      estado: s.estado,
+    });
+    setSedeModal(true);
+  };
+
+  const openCreateAlmacen = () => {
+    setEditingAlmacenId(null);
+    setAlmacenForm({
+      id_sede: sedes[0] ? String(sedes[0].id_sede) : "1",
+      nombre: "",
+      tipo_almacen: "PRINCIPAL",
+      area_metros_cuadrados: "500",
+      estado: "ACTIVO",
+    });
+    setAlmacenModal(true);
+  };
+
+  const openEditAlmacen = (a: AlmacenRecord) => {
+    setEditingAlmacenId(a.id_almacen);
+    setAlmacenForm({
+      id_sede: String(a.id_sede),
+      nombre: a.nombre,
+      tipo_almacen: a.tipo_almacen,
+      area_metros_cuadrados: String(a.area_metros_cuadrados),
+      estado: a.estado,
+    });
+    setAlmacenModal(true);
+  };
+
+  const handleSaveSede = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await apiRequest("/infraestructura/api/v1/sedes/", {
-        method: "POST",
-        body: sedeForm,
-      });
-      notify("Sede registrada correctamente.", "success");
+      if (editingSedeId !== null) {
+        await apiRequest(`/infraestructura/api/v1/sedes/${editingSedeId}/`, {
+          method: "PATCH",
+          body: sedeForm,
+        });
+        notify("Sede actualizada correctamente.", "success");
+      } else {
+        await apiRequest("/infraestructura/api/v1/sedes/", {
+          method: "POST",
+          body: {
+            nombre: sedeForm.nombre,
+            ciudad: sedeForm.ciudad,
+            direccion: sedeForm.direccion,
+            tipo_sede: sedeForm.tipo_sede,
+            telefono_contacto: sedeForm.telefono_contacto,
+          },
+        });
+        notify("Sede registrada correctamente.", "success");
+      }
       setSedeModal(false);
-      setSedeForm({
-        nombre: "",
-        ciudad: "",
-        direccion: "",
-        tipo_sede: "MIXTA",
-        telefono_contacto: "",
-      });
       loadData();
     } catch (err) {
-      notify(err instanceof HttpError ? err.message : "Error creando sede.", "error");
+      notify(err instanceof HttpError ? err.message : "Error guardando sede.", "error");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleCreateAlmacen = async (e: React.FormEvent) => {
+  const handleSaveAlmacen = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await apiRequest("/infraestructura/api/v1/almacenes/", {
-        method: "POST",
-        body: {
-          id_sede: Number(almacenForm.id_sede),
-          nombre: almacenForm.nombre,
-          tipo_almacen: almacenForm.tipo_almacen,
-          area_metros_cuadrados: Number(almacenForm.area_metros_cuadrados),
-        },
-      });
-      notify("Almacén registrado correctamente.", "success");
+      const payload = {
+        id_sede: Number(almacenForm.id_sede),
+        nombre: almacenForm.nombre,
+        tipo_almacen: almacenForm.tipo_almacen,
+        area_metros_cuadrados: Number(almacenForm.area_metros_cuadrados),
+        ...(editingAlmacenId !== null ? { estado: almacenForm.estado } : {}),
+      };
+      if (editingAlmacenId !== null) {
+        await apiRequest(`/infraestructura/api/v1/almacenes/${editingAlmacenId}/`, {
+          method: "PATCH",
+          body: payload,
+        });
+        notify("Almacén actualizado correctamente.", "success");
+      } else {
+        await apiRequest("/infraestructura/api/v1/almacenes/", {
+          method: "POST",
+          body: payload,
+        });
+        notify("Almacén registrado correctamente.", "success");
+      }
       setAlmacenModal(false);
-      setAlmacenForm((f) => ({ ...f, nombre: "" }));
       loadData();
     } catch (err) {
-      notify(err instanceof HttpError ? err.message : "Error creando almacén.", "error");
+      notify(err instanceof HttpError ? err.message : "Error guardando almacén.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      const url =
+        deleteTarget.kind === "sede"
+          ? `/infraestructura/api/v1/sedes/${deleteTarget.id}/`
+          : `/infraestructura/api/v1/almacenes/${deleteTarget.id}/`;
+      await apiRequest(url, { method: "DELETE" });
+      notify(
+        deleteTarget.kind === "sede" ? "Sede eliminada." : "Almacén eliminado.",
+        "success"
+      );
+      setDeleteTarget(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo eliminar el registro.", "error");
     } finally {
       setSaving(false);
     }
@@ -133,7 +242,7 @@ export function InfrastructurePage() {
           <PermissionGate access={{ esquema: "infraestructura", tabla: "sedes", accion: "INSERT" }}>
             <button
               type="button"
-              onClick={() => setSedeModal(true)}
+              onClick={openCreateSede}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white"
             >
               <Plus className="h-4 w-4" />
@@ -146,7 +255,7 @@ export function InfrastructurePage() {
           >
             <button
               type="button"
-              onClick={() => setAlmacenModal(true)}
+              onClick={openCreateAlmacen}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white"
             >
               <Plus className="h-4 w-4" />
@@ -202,6 +311,7 @@ export function InfrastructurePage() {
                 <th className="py-3 px-4">Tipo</th>
                 <th className="py-3 px-4">Teléfono</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActSedes && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -214,6 +324,16 @@ export function InfrastructurePage() {
                   <td className="py-3 px-4 text-blue-300">{s.tipo_sede}</td>
                   <td className="py-3 px-4 text-slate-300">{s.telefono_contacto}</td>
                   <td className="py-3 px-4 text-emerald-300">{s.estado}</td>
+                  {canActSedes && (
+                    <RowActions
+                      esquema="infraestructura"
+                      tabla="sedes"
+                      onEdit={() => openEditSede(s)}
+                      onDelete={() =>
+                        setDeleteTarget({ kind: "sede", id: s.id_sede, label: s.nombre })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -236,6 +356,7 @@ export function InfrastructurePage() {
                 <th className="py-3 px-4">Tipo</th>
                 <th className="py-3 px-4">Área (m²)</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActAlmacenes && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -249,6 +370,16 @@ export function InfrastructurePage() {
                   <td className="py-3 px-4 text-blue-300">{a.tipo_almacen}</td>
                   <td className="py-3 px-4 text-slate-300">{a.area_metros_cuadrados}</td>
                   <td className="py-3 px-4 text-emerald-300">{a.estado}</td>
+                  {canActAlmacenes && (
+                    <RowActions
+                      esquema="infraestructura"
+                      tabla="almacenes"
+                      onEdit={() => openEditAlmacen(a)}
+                      onDelete={() =>
+                        setDeleteTarget({ kind: "almacen", id: a.id_almacen, label: a.nombre })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -264,11 +395,11 @@ export function InfrastructurePage() {
 
       <Modal
         open={sedeModal}
-        title="Nueva Sede"
-        subtitle="Registra una sede comercial o centro de distribución."
+        title={editingSedeId !== null ? `Editar Sede #${editingSedeId}` : "Nueva Sede"}
+        subtitle="Registra o actualiza una sede comercial o centro de distribución."
         onClose={() => setSedeModal(false)}
       >
-        <form onSubmit={handleCreateSede} className="space-y-4">
+        <form onSubmit={handleSaveSede} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
               Nombre de la sede
@@ -322,18 +453,35 @@ export function InfrastructurePage() {
               required
             />
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">
-              Teléfono de contacto
-            </label>
-            <input
-              type="text"
-              placeholder="Ej. 601-555-0100"
-              value={sedeForm.telefono_contacto}
-              onChange={(e) => setSedeForm((f) => ({ ...f, telefono_contacto: e.target.value }))}
-              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
-              required
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Teléfono de contacto
+              </label>
+              <input
+                type="text"
+                placeholder="Ej. 601-555-0100"
+                value={sedeForm.telefono_contacto}
+                onChange={(e) => setSedeForm((f) => ({ ...f, telefono_contacto: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                required
+              />
+            </div>
+            {editingSedeId !== null && (
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+                <select
+                  value={sedeForm.estado}
+                  onChange={(e) => setSedeForm((f) => ({ ...f, estado: e.target.value }))}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+                >
+                  <option value="ACTIVA">ACTIVA</option>
+                  <option value="INACTIVA">INACTIVA</option>
+                  <option value="ACTIVO">ACTIVO</option>
+                  <option value="INACTIVO">INACTIVO</option>
+                </select>
+              </div>
+            )}
           </div>
           <div className="flex justify-end gap-2">
             <button
@@ -356,11 +504,11 @@ export function InfrastructurePage() {
 
       <Modal
         open={almacenModal}
-        title="Nuevo Almacén"
-        subtitle="Crea una bodega o almacén vinculado a una sede existente."
+        title={editingAlmacenId !== null ? `Editar Almacén #${editingAlmacenId}` : "Nuevo Almacén"}
+        subtitle="Administra una bodega o almacén vinculado a una sede existente."
         onClose={() => setAlmacenModal(false)}
       >
-        <form onSubmit={handleCreateAlmacen} className="space-y-4">
+        <form onSubmit={handleSaveAlmacen} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
               Sede asociada
@@ -424,6 +572,19 @@ export function InfrastructurePage() {
               />
             </div>
           </div>
+          {editingAlmacenId !== null && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={almacenForm.estado}
+                onChange={(e) => setAlmacenForm((f) => ({ ...f, estado: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="INACTIVO">INACTIVO</option>
+              </select>
+            </div>
+          )}
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -442,6 +603,15 @@ export function InfrastructurePage() {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDeleteModal
+        open={deleteTarget !== null}
+        title={deleteTarget?.kind === "sede" ? "Eliminar Sede" : "Eliminar Almacén"}
+        description={`¿Confirmas eliminar "${deleteTarget?.label ?? ""}"? Esta acción no se puede deshacer.`}
+        deleting={saving}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

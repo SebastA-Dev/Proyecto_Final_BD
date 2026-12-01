@@ -1,9 +1,12 @@
 """
 Controladores REST (ViewSets) para Gestión de Terceros (ITercerosAPI).
 """
+from django.db import IntegrityError
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from shared_kernel.infrastructure.rbac import method_table_permission
+
+from ...infrastructure.persistence.models import ClienteModel, ProveedorModel
 
 from ..serializers.terceros_serializers import (
     ProveedorSerializer, ProductoProveedorSerializer,
@@ -79,6 +82,43 @@ class ProveedorViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = ProveedorModel.objects.get(id_proveedor=pk)
+        except (ProveedorModel.DoesNotExist, ValueError):
+            return Response({"error": "Proveedor no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("identificacion", "razon_social", "id_pais", "ciudad", "correo", "telefono", "estado"):
+            if field in request.data:
+                setattr(obj, field, request.data[field])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_proveedor": obj.id_proveedor,
+            "identificacion": obj.identificacion,
+            "razon_social": obj.razon_social,
+            "id_pais": obj.id_pais,
+            "ciudad": obj.ciudad,
+            "correo": obj.correo,
+            "telefono": obj.telefono,
+            "estado": obj.estado,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = ProveedorModel.objects.get(id_proveedor=pk)
+        except (ProveedorModel.DoesNotExist, ValueError):
+            return Response({"error": "Proveedor no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar el proveedor porque tiene órdenes de compra o catálogo asociado."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class ProductoProveedorViewSet(viewsets.ViewSet):
@@ -285,6 +325,42 @@ class ClienteViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_409_CONFLICT)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        cli = ClienteModel.objects.filter(id_cliente=int(pk)).first()
+        if not cli:
+            return Response({"error": f"Cliente {pk} no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("nombre_completo", "correo", "telefono", "ambito_cliente", "cupo_credito", "estado"):
+            if field in request.data and request.data[field] is not None:
+                setattr(cli, field, request.data[field])
+        if "id_segmento" in request.data and request.data["id_segmento"] is not None:
+            cli.id_segmento_id = int(request.data["id_segmento"])
+        try:
+            cli.save()
+        except IntegrityError as exc:
+            return Response({"error": f"Conflicto de integridad: {exc}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_cliente": cli.id_cliente,
+            "id_segmento": cli.id_segmento_id,
+            "tipo_documento": cli.tipo_documento,
+            "num_documento": cli.num_documento,
+            "nombre_completo": cli.nombre_completo,
+            "correo": cli.correo,
+            "telefono": cli.telefono,
+            "ambito_cliente": cli.ambito_cliente,
+            "cupo_credito": float(cli.cupo_credito),
+            "estado": cli.estado,
+        }, status=status.HTTP_200_OK)
+
+    def destroy(self, request, pk=None):
+        cli = ClienteModel.objects.filter(id_cliente=int(pk)).first()
+        if not cli:
+            return Response({"error": f"Cliente {pk} no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            cli.delete()
+        except IntegrityError:
+            return Response({"error": "No se puede eliminar el cliente porque tiene direcciones o pedidos asociados."}, status=status.HTTP_409_CONFLICT)
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
 
 
 class DireccionClienteViewSet(viewsets.ViewSet):

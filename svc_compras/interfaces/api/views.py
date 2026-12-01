@@ -1,6 +1,7 @@
 """
 Controladores REST (ViewSets) para Compras y Abastecimiento (IComprasAPI).
 """
+from django.db import IntegrityError
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from shared_kernel.infrastructure.rbac import method_table_permission, require_table_access
@@ -13,6 +14,7 @@ from ...application.dtos.compras_dtos import (
     EmitirOrdenCompraDTO, DetalleOrdenInputDTO,
     RegistrarRecepcionDTO, DetalleRecepcionInputDTO
 )
+from ...infrastructure.persistence.models import OrdenCompraModel, RecepcionCompraModel
 from ...infrastructure.persistence.repositories import (
     DjangoOrdenCompraRepository, DjangoRecepcionCompraRepository
 )
@@ -115,6 +117,44 @@ class OrdenCompraViewSet(viewsets.ViewSet):
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+    def partial_update(self, request, pk=None):
+        try:
+            obj = OrdenCompraModel.objects.get(id_orden_compra=pk)
+        except (OrdenCompraModel.DoesNotExist, ValueError):
+            return Response({"error": "Orden de compra no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("id_proveedor", "id_almacen_destino", "id_empleado", "fecha_estimada", "estado", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_orden_compra": str(obj.id_orden_compra),
+            "id_relacion": str(obj.id_relacion),
+            "id_proveedor": obj.id_proveedor,
+            "id_almacen_destino": obj.id_almacen_destino,
+            "id_empleado": obj.id_empleado,
+            "fecha_orden": obj.fecha_orden.isoformat(),
+            "fecha_estimada": obj.fecha_estimada.isoformat(),
+            "estado": obj.estado,
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = OrdenCompraModel.objects.get(id_orden_compra=pk)
+        except (OrdenCompraModel.DoesNotExist, ValueError):
+            return Response({"error": "Orden de compra no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar la orden de compra porque tiene recepciones asociadas."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)
+
 
 class RecepcionCompraViewSet(viewsets.ViewSet):
     """Endpoints de Recepción en Rampa (Coordinador Saga Compras -> Inventarios)."""
@@ -171,3 +211,41 @@ class RecepcionCompraViewSet(viewsets.ViewSet):
             return Response({"error": str(e)}, status=status.HTTP_404_NOT_FOUND)
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    def partial_update(self, request, pk=None):
+        try:
+            obj = RecepcionCompraModel.objects.get(id_recepcion=pk)
+        except (RecepcionCompraModel.DoesNotExist, ValueError):
+            return Response({"error": "Recepción no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        for field in ("estado", "rechazo"):
+            if field in request.data and request.data[field] is not None:
+                setattr(obj, field, request.data[field])
+        if "id_despacho" in request.data and request.data["id_despacho"]:
+            obj.id_despacho = request.data["id_despacho"]
+        try:
+            obj.save()
+        except IntegrityError as e:
+            return Response({"error": f"Conflicto de integridad: {e}"}, status=status.HTTP_409_CONFLICT)
+        return Response({
+            "id_recepcion": str(obj.id_recepcion),
+            "id_relacion": str(obj.id_relacion),
+            "id_orden_compra": str(obj.id_orden_compra_id),
+            "id_despacho": str(obj.id_despacho),
+            "fecha_recepcion": obj.fecha_recepcion.isoformat(),
+            "estado": obj.estado,
+            "rechazo": obj.rechazo,
+        })
+
+    def destroy(self, request, pk=None):
+        try:
+            obj = RecepcionCompraModel.objects.get(id_recepcion=pk)
+        except (RecepcionCompraModel.DoesNotExist, ValueError):
+            return Response({"error": "Recepción no encontrada"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            obj.delete()
+        except IntegrityError:
+            return Response(
+                {"error": "No se puede eliminar la recepción porque tiene detalles asociados."},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response({"deleted": True}, status=status.HTTP_200_OK)

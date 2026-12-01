@@ -1,11 +1,15 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Building, Car, Loader2, Plus, Truck, UserCheck } from "lucide-react";
+import { ConfirmDeleteModal } from "../../../components/ConfirmDeleteModal";
 import { Modal } from "../../../components/Modal";
 import { Pagination } from "../../../components/Pagination";
 import { PermissionGate } from "../../../components/PermissionGate";
+import { RowActions } from "../../../components/RowActions";
 import { useToast } from "../../../components/ToastProvider";
+import { useAuth } from "../../../context/AuthContext";
 import { usePagination } from "../../../hooks/usePagination";
 import { apiRequest, HttpError } from "../../../lib/apiClient";
+import { canAccess } from "../../../lib/rbac";
 import type {
   ConductorRecord,
   DespachoRecord,
@@ -16,6 +20,7 @@ import type {
 type TransTab = "despachos" | "empresas" | "vehiculos" | "conductores";
 
 export function TransportPage() {
+  const { user } = useAuth();
   const { notify } = useToast();
   const [tab, setTab] = useState<TransTab>("despachos");
   const [despachos, setDespachos] = useState<DespachoRecord[]>([]);
@@ -30,7 +35,29 @@ export function TransportPage() {
   const condPager = usePagination(conductores, 15);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingDespachoId, setEditingDespachoId] = useState<string | null>(null);
+  const [editEmp, setEditEmp] = useState<EmpresaTransporteRecord | null>(null);
+  const [editVeh, setEditVeh] = useState<VehiculoRecord | null>(null);
+  const [editCond, setEditCond] = useState<ConductorRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    url: string;
+    label: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const canActDesp =
+    canAccess(user, "transporte", "despachos_transporte", "UPDATE") ||
+    canAccess(user, "transporte", "despachos_transporte", "DELETE");
+  const canActEmp =
+    canAccess(user, "transporte", "empresas_transporte", "UPDATE") ||
+    canAccess(user, "transporte", "empresas_transporte", "DELETE");
+  const canActVeh =
+    canAccess(user, "transporte", "vehiculos", "UPDATE") ||
+    canAccess(user, "transporte", "vehiculos", "DELETE");
+  const canActCond =
+    canAccess(user, "transporte", "conductores", "UPDATE") ||
+    canAccess(user, "transporte", "conductores", "DELETE");
+
   const [form, setForm] = useState({
     id_vehiculo: "1",
     id_conductor: "1",
@@ -39,6 +66,7 @@ export function TransportPage() {
     modalidad_envio: "TERRESTRE_URBANO",
     fecha_salida: new Date().toISOString().slice(0, 16),
     costo_flete: "0",
+    estado_envio: "PROGRAMADO",
   });
 
   const loadData = useCallback(async () => {
@@ -71,29 +99,162 @@ export function TransportPage() {
     loadData();
   }, [loadData]);
 
-  const handleCreateDespacho = async (e: React.FormEvent) => {
+  const openCreateDespacho = () => {
+    setEditingDespachoId(null);
+    setForm({
+      id_vehiculo: vehiculos[0] ? String(vehiculos[0].id_vehiculo) : "1",
+      id_conductor: conductores[0] ? String(conductores[0].id_conductor) : "1",
+      numero_guia: "",
+      tipo_operacion: "DESPACHO_VENTA",
+      modalidad_envio: "TERRESTRE_URBANO",
+      fecha_salida: new Date().toISOString().slice(0, 16),
+      costo_flete: "0",
+      estado_envio: "PROGRAMADO",
+    });
+    setModalOpen(true);
+  };
+
+  const openEditDespacho = (d: DespachoRecord) => {
+    setEditingDespachoId(d.id_despacho);
+    setForm({
+      id_vehiculo: String(d.id_vehiculo),
+      id_conductor: String(d.id_conductor),
+      numero_guia: d.numero_guia,
+      tipo_operacion: d.tipo_operacion,
+      modalidad_envio: d.modalidad_envio,
+      fecha_salida: d.fecha_salida ? d.fecha_salida.slice(0, 16) : new Date().toISOString().slice(0, 16),
+      costo_flete: String(d.costo_flete),
+      estado_envio: d.estado_envio,
+    });
+    setModalOpen(true);
+  };
+
+  const handleSaveDespacho = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await apiRequest("/transporte/api/v1/despachos/", {
-        method: "POST",
-        body: {
-          id_relacion: crypto.randomUUID(),
-          id_vehiculo: Number(form.id_vehiculo),
-          id_conductor: Number(form.id_conductor),
-          numero_guia: form.numero_guia.trim(),
-          tipo_operacion: form.tipo_operacion,
-          modalidad_envio: form.modalidad_envio,
-          fecha_salida: new Date(form.fecha_salida).toISOString(),
-          costo_flete: Number(form.costo_flete || 0),
-        },
-      });
-      notify("Despacho programado.", "success");
+      if (editingDespachoId !== null) {
+        await apiRequest(`/transporte/api/v1/despachos/${editingDespachoId}/`, {
+          method: "PATCH",
+          body: {
+            id_vehiculo: Number(form.id_vehiculo),
+            id_conductor: Number(form.id_conductor),
+            numero_guia: form.numero_guia.trim(),
+            tipo_operacion: form.tipo_operacion,
+            modalidad_envio: form.modalidad_envio,
+            costo_flete: Number(form.costo_flete || 0),
+            estado_envio: form.estado_envio,
+          },
+        });
+        notify("Despacho actualizado.", "success");
+      } else {
+        await apiRequest("/transporte/api/v1/despachos/", {
+          method: "POST",
+          body: {
+            id_relacion: crypto.randomUUID(),
+            id_vehiculo: Number(form.id_vehiculo),
+            id_conductor: Number(form.id_conductor),
+            numero_guia: form.numero_guia.trim(),
+            tipo_operacion: form.tipo_operacion,
+            modalidad_envio: form.modalidad_envio,
+            fecha_salida: new Date(form.fecha_salida).toISOString(),
+            costo_flete: Number(form.costo_flete || 0),
+          },
+        });
+        notify("Despacho programado.", "success");
+      }
       setModalOpen(false);
-      setForm((f) => ({ ...f, numero_guia: "" }));
       loadData();
     } catch (err) {
-      notify(err instanceof HttpError ? err.message : "Error programando despacho.", "error");
+      notify(err instanceof HttpError ? err.message : "Error guardando despacho.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEmpresa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editEmp) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/transporte/api/v1/empresas/${editEmp.id_transportadora}/`, {
+        method: "PATCH",
+        body: {
+          razon_social: editEmp.razon_social,
+          telefono: editEmp.telefono,
+          correo: editEmp.correo,
+          es_flota_propia: editEmp.es_flota_propia,
+          estado: editEmp.estado,
+        },
+      });
+      notify("Empresa actualizada.", "success");
+      setEditEmp(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando empresa.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveVehiculo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editVeh) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/transporte/api/v1/vehiculos/${editVeh.id_vehiculo}/`, {
+        method: "PATCH",
+        body: {
+          placa: editVeh.placa,
+          tipo_vehiculo: editVeh.tipo_vehiculo,
+          capacidad_kg: Number(editVeh.capacidad_kg),
+          estado: editVeh.estado,
+        },
+      });
+      notify("Vehículo actualizado.", "success");
+      setEditVeh(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando vehículo.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveConductor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editCond) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/transporte/api/v1/conductores/${editCond.id_conductor}/`, {
+        method: "PATCH",
+        body: {
+          nombre_completo: editCond.nombre_completo,
+          categoria_licencia: editCond.categoria_licencia,
+          telefono: editCond.telefono,
+          estado: editCond.estado,
+        },
+      });
+      notify("Conductor actualizado.", "success");
+      setEditCond(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando conductor.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      await apiRequest(deleteTarget.url, { method: "DELETE" });
+      notify("Registro eliminado.", "success");
+      setDeleteTarget(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo eliminar el registro.", "error");
     } finally {
       setSaving(false);
     }
@@ -116,7 +277,7 @@ export function TransportPage() {
         >
           <button
             type="button"
-            onClick={() => setModalOpen(true)}
+            onClick={openCreateDespacho}
             className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white"
           >
             <Plus className="h-4 w-4" />
@@ -196,6 +357,7 @@ export function TransportPage() {
                 <th className="py-3 px-4">Vehículo / Conductor</th>
                 <th className="py-3 px-4 text-right">Flete</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActDesp && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -211,6 +373,19 @@ export function TransportPage() {
                     ${Number(d.costo_flete).toLocaleString()}
                   </td>
                   <td className="py-3 px-4 text-emerald-300">{d.estado_envio}</td>
+                  {canActDesp && (
+                    <RowActions
+                      esquema="transporte"
+                      tabla="despachos_transporte"
+                      onEdit={() => openEditDespacho(d)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          url: `/transporte/api/v1/despachos/${d.id_despacho}/`,
+                          label: `Despacho ${d.numero_guia}`,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -232,6 +407,7 @@ export function TransportPage() {
                 <th className="py-3 px-4">Flota Propia</th>
                 <th className="py-3 px-4">Correo</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActEmp && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -242,6 +418,19 @@ export function TransportPage() {
                   <td className="py-3 px-4 text-slate-300">{e.es_flota_propia ? "Sí" : "No"}</td>
                   <td className="py-3 px-4 text-slate-400">{e.correo}</td>
                   <td className="py-3 px-4 text-emerald-300">{e.estado}</td>
+                  {canActEmp && (
+                    <RowActions
+                      esquema="transporte"
+                      tabla="empresas_transporte"
+                      onEdit={() => setEditEmp(e)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          url: `/transporte/api/v1/empresas/${e.id_transportadora}/`,
+                          label: e.razon_social,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -262,6 +451,7 @@ export function TransportPage() {
                 <th className="py-3 px-4">Tipo</th>
                 <th className="py-3 px-4 text-right">Capacidad (kg)</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActVeh && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -271,6 +461,19 @@ export function TransportPage() {
                   <td className="py-3 px-4 text-slate-200">{v.tipo_vehiculo}</td>
                   <td className="py-3 px-4 text-right font-mono text-slate-300">{v.capacidad_kg}</td>
                   <td className="py-3 px-4 text-emerald-300">{v.estado}</td>
+                  {canActVeh && (
+                    <RowActions
+                      esquema="transporte"
+                      tabla="vehiculos"
+                      onEdit={() => setEditVeh(v)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          url: `/transporte/api/v1/vehiculos/${v.id_vehiculo}/`,
+                          label: `Vehículo ${v.placa}`,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -292,6 +495,7 @@ export function TransportPage() {
                 <th className="py-3 px-4">Licencia</th>
                 <th className="py-3 px-4">Teléfono</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActCond && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -302,6 +506,19 @@ export function TransportPage() {
                   <td className="py-3 px-4 text-blue-300">{c.categoria_licencia}</td>
                   <td className="py-3 px-4 text-slate-300">{c.telefono}</td>
                   <td className="py-3 px-4 text-emerald-300">{c.estado}</td>
+                  {canActCond && (
+                    <RowActions
+                      esquema="transporte"
+                      tabla="conductores"
+                      onEdit={() => setEditCond(c)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          url: `/transporte/api/v1/conductores/${c.id_conductor}/`,
+                          label: c.nombre_completo,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -317,11 +534,11 @@ export function TransportPage() {
 
       <Modal
         open={modalOpen}
-        title="Programar Despacho"
-        subtitle="Asigna vehículo, conductor, modalidad y fecha de salida para el despacho."
+        title={editingDespachoId ? `Editar Despacho ${form.numero_guia}` : "Programar Despacho"}
+        subtitle="Asigna vehículo, conductor, modalidad y estado del despacho."
         onClose={() => setModalOpen(false)}
       >
-        <form onSubmit={handleCreateDespacho} className="space-y-4">
+        <form onSubmit={handleSaveDespacho} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">
               Número de guía de transporte
@@ -424,6 +641,22 @@ export function TransportPage() {
               />
             </div>
           </div>
+          {editingDespachoId && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado envío</label>
+              <select
+                value={form.estado_envio}
+                onChange={(e) => setForm((f) => ({ ...f, estado_envio: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="PROGRAMADO">PROGRAMADO</option>
+                <option value="EN_TRANSITO">EN_TRANSITO</option>
+                <option value="ENTREGADO">ENTREGADO</option>
+                <option value="INCIDENCIA">INCIDENCIA</option>
+                <option value="CANCELADO">CANCELADO</option>
+              </select>
+            </div>
+          )}
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -437,11 +670,178 @@ export function TransportPage() {
               disabled={saving}
               className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white"
             >
-              Programar
+              Guardar
             </button>
           </div>
         </form>
       </Modal>
+
+      <Modal
+        open={editEmp !== null}
+        title={`Editar Transportadora #${editEmp?.id_transportadora ?? ""}`}
+        onClose={() => setEditEmp(null)}
+      >
+        {editEmp && (
+          <form onSubmit={handleSaveEmpresa} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Razón social</label>
+              <input
+                type="text"
+                value={editEmp.razon_social}
+                onChange={(e) => setEditEmp({ ...editEmp, razon_social: e.target.value })}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Correo</label>
+                <input
+                  type="email"
+                  value={editEmp.correo}
+                  onChange={(e) => setEditEmp({ ...editEmp, correo: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Teléfono</label>
+                <input
+                  type="text"
+                  value={editEmp.telefono}
+                  onChange={(e) => setEditEmp({ ...editEmp, telefono: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={editEmp.estado}
+                onChange={(e) => setEditEmp({ ...editEmp, estado: e.target.value })}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="INACTIVO">INACTIVO</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditEmp(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={editVeh !== null}
+        title={`Editar Vehículo #${editVeh?.id_vehiculo ?? ""}`}
+        onClose={() => setEditVeh(null)}
+      >
+        {editVeh && (
+          <form onSubmit={handleSaveVehiculo} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Placa</label>
+                <input
+                  type="text"
+                  value={editVeh.placa}
+                  onChange={(e) => setEditVeh({ ...editVeh, placa: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white font-mono"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Capacidad (kg)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={1}
+                  value={editVeh.capacidad_kg}
+                  onChange={(e) => setEditVeh({ ...editVeh, capacidad_kg: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={editVeh.estado}
+                onChange={(e) => setEditVeh({ ...editVeh, estado: e.target.value })}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="DISPONIBLE">DISPONIBLE</option>
+                <option value="EN_RUTA">EN_RUTA</option>
+                <option value="MANTENIMIENTO">MANTENIMIENTO</option>
+                <option value="INACTIVO">INACTIVO</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditVeh(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={editCond !== null}
+        title={`Editar Conductor #${editCond?.id_conductor ?? ""}`}
+        onClose={() => setEditCond(null)}
+      >
+        {editCond && (
+          <form onSubmit={handleSaveConductor} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Nombre completo</label>
+              <input
+                type="text"
+                value={editCond.nombre_completo}
+                onChange={(e) => setEditCond({ ...editCond, nombre_completo: e.target.value })}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                required
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Teléfono</label>
+                <input
+                  type="text"
+                  value={editCond.telefono}
+                  onChange={(e) => setEditCond({ ...editCond, telefono: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+                <select
+                  value={editCond.estado}
+                  onChange={(e) => setEditCond({ ...editCond, estado: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+                >
+                  <option value="ACTIVO">ACTIVO</option>
+                  <option value="INACTIVO">INACTIVO</option>
+                </select>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditCond(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <ConfirmDeleteModal
+        open={deleteTarget !== null}
+        title="Confirmar Eliminación"
+        description={`¿Confirmas eliminar "${deleteTarget?.label ?? ""}"? Esta acción no se puede deshacer.`}
+        deleting={saving}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

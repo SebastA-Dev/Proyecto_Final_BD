@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeftRight, Boxes, ClipboardCheck, Loader2, Plus } from "lucide-react";
+import { ConfirmDeleteModal } from "../../../components/ConfirmDeleteModal";
 import { Modal } from "../../../components/Modal";
 import { Pagination } from "../../../components/Pagination";
 import { PermissionGate } from "../../../components/PermissionGate";
+import { RowActions } from "../../../components/RowActions";
 import { useToast } from "../../../components/ToastProvider";
 import { useAuth } from "../../../context/AuthContext";
 import { usePagination } from "../../../hooks/usePagination";
@@ -38,7 +40,20 @@ export function InventoryPage() {
   const ajustePager = usePagination(ajustes, 15);
 
   const [ajusteModal, setAjusteModal] = useState(false);
+  const [editStock, setEditStock] = useState<InventarioRecord | null>(null);
+  const [editTransf, setEditTransf] = useState<TransferenciaRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    url: string;
+    label: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const canActStock =
+    canAccess(user, "inventarios", "inventarios", "UPDATE") ||
+    canAccess(user, "inventarios", "inventarios", "DELETE");
+  const canActTransf =
+    canAccess(user, "inventarios", "transferencias", "UPDATE") ||
+    canAccess(user, "inventarios", "transferencias", "DELETE");
   const [ajusteForm, setAjusteForm] = useState({
     id_sede: String(user?.id_sede ?? 1),
     id_almacen: "1",
@@ -176,6 +191,66 @@ export function InventoryPage() {
     }
   };
 
+  const handleSaveEditStock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editStock) return;
+    setSaving(true);
+    try {
+      await apiRequest(
+        `/inventarios/api/v1/inventarios/${editStock.id_sede}/${editStock.id_almacen}/${editStock.id_producto}/`,
+        {
+          method: "PATCH",
+          body: {
+            existencia_fisica: Number(editStock.existencia_fisica),
+            existencia_reservada: Number(editStock.existencia_reservada),
+            stock_minimo: Number(editStock.stock_minimo),
+          },
+        }
+      );
+      notify("Existencia de inventario actualizada.", "success");
+      setEditStock(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando inventario.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEditTransf = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editTransf) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/inventarios/api/v1/transferencias/${editTransf.id_transferencia}/`, {
+        method: "PATCH",
+        body: { estado: editTransf.estado },
+      });
+      notify("Transferencia actualizada.", "success");
+      setEditTransf(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando transferencia.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      await apiRequest(deleteTarget.url, { method: "DELETE" });
+      notify("Registro eliminado.", "success");
+      setDeleteTarget(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo eliminar el registro.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -281,6 +356,7 @@ export function InventoryPage() {
                 <th className="py-3 px-4 text-right">Reservada</th>
                 <th className="py-3 px-4 text-right">Disponible</th>
                 <th className="py-3 px-4 text-right">Mínimo</th>
+                {canActStock && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -314,6 +390,19 @@ export function InventoryPage() {
                     <td className="py-3 px-4 text-right font-mono text-slate-400">
                       {row.stock_minimo}
                     </td>
+                    {canActStock && (
+                      <RowActions
+                        esquema="inventarios"
+                        tabla="inventarios"
+                        onEdit={() => setEditStock(row)}
+                        onDelete={() =>
+                          setDeleteTarget({
+                            url: `/inventarios/api/v1/inventarios/${row.id_sede}/${row.id_almacen}/${row.id_producto}/`,
+                            label: prod ? `${prod.sku} (Alm #${row.id_almacen})` : `Prod #${row.id_producto}`,
+                          })
+                        }
+                      />
+                    )}
                   </tr>
                 );
               })}
@@ -336,6 +425,7 @@ export function InventoryPage() {
                 <th className="py-3 px-4">Destino</th>
                 <th className="py-3 px-4">Fecha</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActTransf && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -350,6 +440,19 @@ export function InventoryPage() {
                   </td>
                   <td className="py-3 px-4 text-slate-400">{t.fecha_solicitud}</td>
                   <td className="py-3 px-4 text-blue-300">{t.estado}</td>
+                  {canActTransf && (
+                    <RowActions
+                      esquema="inventarios"
+                      tabla="transferencias"
+                      onEdit={() => setEditTransf(t)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          url: `/inventarios/api/v1/transferencias/${t.id_transferencia}/`,
+                          label: `Transferencia ${t.id_transferencia}`,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -559,6 +662,106 @@ export function InventoryPage() {
           </div>
         </form>
       </Modal>
+
+      <Modal
+        open={editStock !== null}
+        title="Editar Existencias de Inventario"
+        subtitle={
+          editStock
+            ? `${prodMap.get(editStock.id_producto)?.nombre ?? `Producto #${editStock.id_producto}`} — Almacén #${editStock.id_almacen}`
+            : undefined
+        }
+        onClose={() => setEditStock(null)}
+      >
+        {editStock && (
+          <form onSubmit={handleSaveEditStock} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Existencia física</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editStock.existencia_fisica}
+                  onChange={(e) =>
+                    setEditStock({ ...editStock, existencia_fisica: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Reservada</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editStock.existencia_reservada}
+                  onChange={(e) =>
+                    setEditStock({ ...editStock, existencia_reservada: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Stock mínimo</label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editStock.stock_minimo}
+                  onChange={(e) =>
+                    setEditStock({ ...editStock, stock_minimo: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditStock(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={editTransf !== null}
+        title="Editar Transferencia"
+        subtitle={editTransf?.id_transferencia}
+        onClose={() => setEditTransf(null)}
+      >
+        {editTransf && (
+          <form onSubmit={handleSaveEditTransf} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={editTransf.estado}
+                onChange={(e) => setEditTransf({ ...editTransf, estado: e.target.value })}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="SOLICITADA">SOLICITADA</option>
+                <option value="EN_TRANSITO">EN_TRANSITO</option>
+                <option value="RECIBIDA">RECIBIDA</option>
+                <option value="RECIBIDA_CON_DIFERENCIA">RECIBIDA_CON_DIFERENCIA</option>
+                <option value="CANCELADA">CANCELADA</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditTransf(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <ConfirmDeleteModal
+        open={deleteTarget !== null}
+        title="Confirmar Eliminación"
+        description={`¿Confirmas eliminar "${deleteTarget?.label ?? ""}"? Esta acción no se puede deshacer.`}
+        deleting={saving}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

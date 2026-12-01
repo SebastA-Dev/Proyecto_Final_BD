@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CreditCard, Loader2, Plus, RotateCcw, ShoppingCart, Trash2 } from "lucide-react";
+import { ConfirmDeleteModal } from "../../../components/ConfirmDeleteModal";
 import { Modal } from "../../../components/Modal";
 import { Pagination } from "../../../components/Pagination";
 import { PermissionGate } from "../../../components/PermissionGate";
+import { RowActions } from "../../../components/RowActions";
 import { useToast } from "../../../components/ToastProvider";
 import { useAuth } from "../../../context/AuthContext";
 import { usePagination } from "../../../hooks/usePagination";
@@ -50,7 +52,24 @@ export function SalesPage() {
 
   const [pedidoModal, setPedidoModal] = useState(false);
   const [pagoModal, setPagoModal] = useState(false);
+  const [editPedido, setEditPedido] = useState<PedidoVentaRecord | null>(null);
+  const [editPago, setEditPago] = useState<PagoRecord | null>(null);
+  const [editDev, setEditDev] = useState<DevolucionRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    url: string;
+    label: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const canActPedidos =
+    canAccess(user, "ventas", "pedidos_venta", "UPDATE") ||
+    canAccess(user, "ventas", "pedidos_venta", "DELETE");
+  const canActPagos =
+    canAccess(user, "ventas", "pagos", "UPDATE") ||
+    canAccess(user, "ventas", "pagos", "DELETE");
+  const canActDevs =
+    canAccess(user, "ventas", "devoluciones", "UPDATE") ||
+    canAccess(user, "ventas", "devoluciones", "DELETE");
 
   const [pedidoHeader, setPedidoHeader] = useState({
     id_sede: String(user?.id_sede ?? 1),
@@ -344,6 +363,85 @@ export function SalesPage() {
     }
   };
 
+  const handleSaveEditPedido = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editPedido) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/ventas/api/v1/pedidos/${editPedido.id_pedido}/`, {
+        method: "PATCH",
+        body: {
+          estado: editPedido.estado,
+          total_registrado: Number(editPedido.total_pedido),
+        },
+      });
+      notify("Pedido actualizado.", "success");
+      setEditPedido(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando pedido.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEditPago = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editPago) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/ventas/api/v1/pagos/${editPago.id_pago}/`, {
+        method: "PATCH",
+        body: {
+          estado: editPago.estado,
+          medio_pago: editPago.medio_pago,
+          valor: Number(editPago.valor),
+        },
+      });
+      notify("Pago actualizado.", "success");
+      setEditPago(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando pago.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveEditDev = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editDev) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/ventas/api/v1/devoluciones/${editDev.id_devolucion}/`, {
+        method: "PATCH",
+        body: { estado: editDev.estado },
+      });
+      notify("Devolución actualizada.", "success");
+      setEditDev(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando devolución.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      await apiRequest(deleteTarget.url, { method: "DELETE" });
+      notify("Registro eliminado.", "success");
+      setDeleteTarget(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo eliminar el registro.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -442,6 +540,7 @@ export function SalesPage() {
                 <th className="py-3 px-4">Fecha</th>
                 <th className="py-3 px-4 text-right">Total</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActPedidos && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -463,6 +562,19 @@ export function SalesPage() {
                       {p.estado}
                     </span>
                   </td>
+                  {canActPedidos && (
+                    <RowActions
+                      esquema="ventas"
+                      tabla="pedidos_venta"
+                      onEdit={() => setEditPedido(p)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          url: `/ventas/api/v1/pedidos/${p.id_pedido}/`,
+                          label: `Pedido ${p.id_pedido}`,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -484,6 +596,7 @@ export function SalesPage() {
                 <th className="py-3 px-4">Medio</th>
                 <th className="py-3 px-4 text-right">Valor</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActPagos && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -496,6 +609,19 @@ export function SalesPage() {
                     ${Number(pg.valor).toLocaleString()}
                   </td>
                   <td className="py-3 px-4 text-emerald-300">{pg.estado}</td>
+                  {canActPagos && (
+                    <RowActions
+                      esquema="ventas"
+                      tabla="pagos"
+                      onEdit={() => setEditPago(pg)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          url: `/ventas/api/v1/pagos/${pg.id_pago}/`,
+                          label: `Pago ${pg.id_pago}`,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -517,6 +643,7 @@ export function SalesPage() {
                 <th className="py-3 px-4">Sede</th>
                 <th className="py-3 px-4">Fecha</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActDevs && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -529,6 +656,19 @@ export function SalesPage() {
                   </td>
                   <td className="py-3 px-4 text-slate-400">{d.fecha_devolucion}</td>
                   <td className="py-3 px-4 text-amber-300">{d.estado}</td>
+                  {canActDevs && (
+                    <RowActions
+                      esquema="ventas"
+                      tabla="devoluciones"
+                      onEdit={() => setEditDev(d)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          url: `/ventas/api/v1/devoluciones/${d.id_devolucion}/`,
+                          label: `Devolución ${d.id_devolucion}`,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -925,6 +1065,148 @@ export function SalesPage() {
           </div>
         </form>
       </Modal>
+
+      <Modal
+        open={editPedido !== null}
+        title="Editar Pedido de Venta"
+        subtitle={editPedido?.id_pedido}
+        onClose={() => setEditPedido(null)}
+      >
+        {editPedido && (
+          <form onSubmit={handleSaveEditPedido} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+                <select
+                  value={editPedido.estado}
+                  onChange={(e) => setEditPedido({ ...editPedido, estado: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+                >
+                  <option value="PENDIENTE">PENDIENTE</option>
+                  <option value="RESERVADO">RESERVADO</option>
+                  <option value="CONFIRMADO">CONFIRMADO</option>
+                  <option value="DESPACHADO">DESPACHADO</option>
+                  <option value="ENTREGADO">ENTREGADO</option>
+                  <option value="CANCELADO">CANCELADO</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Total registrado</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  value={editPedido.total_pedido}
+                  onChange={(e) =>
+                    setEditPedido({ ...editPedido, total_pedido: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditPedido(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={editPago !== null}
+        title="Editar Pago"
+        subtitle={editPago?.id_pago}
+        onClose={() => setEditPago(null)}
+      >
+        {editPago && (
+          <form onSubmit={handleSaveEditPago} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+                <select
+                  value={editPago.estado}
+                  onChange={(e) => setEditPago({ ...editPago, estado: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+                >
+                  <option value="PENDIENTE">PENDIENTE</option>
+                  <option value="CONFIRMADO">CONFIRMADO</option>
+                  <option value="RECHAZADO">RECHAZADO</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Medio</label>
+                <select
+                  value={editPago.medio_pago}
+                  onChange={(e) => setEditPago({ ...editPago, medio_pago: e.target.value })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+                >
+                  <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+                  <option value="TARJETA_CREDITO">TARJETA_CREDITO</option>
+                  <option value="TARJETA_DEBITO">TARJETA_DEBITO</option>
+                  <option value="EFECTIVO">EFECTIVO</option>
+                  <option value="CHEQUE">CHEQUE</option>
+                  <option value="CREDITO_DIRECTO">CREDITO_DIRECTO</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Valor</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0.01}
+                  value={editPago.valor}
+                  onChange={(e) => setEditPago({ ...editPago, valor: Number(e.target.value) })}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                  required
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditPago(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={editDev !== null}
+        title="Editar Devolución"
+        subtitle={editDev?.id_devolucion}
+        onClose={() => setEditDev(null)}
+      >
+        {editDev && (
+          <form onSubmit={handleSaveEditDev} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={editDev.estado}
+                onChange={(e) => setEditDev({ ...editDev, estado: e.target.value })}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="SOLICITADA">SOLICITADA</option>
+                <option value="APROBADA">APROBADA</option>
+                <option value="RECHAZADA">RECHAZADA</option>
+                <option value="PROCESADA">PROCESADA</option>
+              </select>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditDev(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <ConfirmDeleteModal
+        open={deleteTarget !== null}
+        title="Confirmar Eliminación"
+        description={`¿Confirmas eliminar "${deleteTarget?.label ?? ""}"? Esta acción no se puede deshacer.`}
+        deleting={saving}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

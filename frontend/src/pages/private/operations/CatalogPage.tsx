@@ -1,16 +1,21 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Globe, Loader2, Package, Plus, Search, Tags } from "lucide-react";
+import { ConfirmDeleteModal } from "../../../components/ConfirmDeleteModal";
 import { Modal } from "../../../components/Modal";
 import { Pagination } from "../../../components/Pagination";
 import { PermissionGate } from "../../../components/PermissionGate";
+import { RowActions } from "../../../components/RowActions";
 import { useToast } from "../../../components/ToastProvider";
+import { useAuth } from "../../../context/AuthContext";
 import { usePagination } from "../../../hooks/usePagination";
 import { apiRequest, HttpError } from "../../../lib/apiClient";
+import { canAccess } from "../../../lib/rbac";
 import type { CategoriaRecord, PaisRecord, ProductoRecord } from "../../../types/operations";
 
 type CatTab = "productos" | "categorias" | "paises";
 
 export function CatalogPage() {
+  const { user } = useAuth();
   const { notify } = useToast();
   const [tab, setTab] = useState<CatTab>("productos");
   const [productos, setProductos] = useState<ProductoRecord[]>([]);
@@ -20,7 +25,28 @@ export function CatalogPage() {
   const [loading, setLoading] = useState(true);
 
   const [prodModal, setProdModal] = useState(false);
+  const [editingProdId, setEditingProdId] = useState<number | null>(null);
+  const [catModal, setCatModal] = useState(false);
+  const [editingCatId, setEditingCatId] = useState<number | null>(null);
+  const [paisModal, setPaisModal] = useState(false);
+  const [editingPaisId, setEditingPaisId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: "producto" | "categoria" | "pais";
+    id: number;
+    label: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const canActProd =
+    canAccess(user, "catalogo", "productos", "UPDATE") ||
+    canAccess(user, "catalogo", "productos", "DELETE");
+  const canActCat =
+    canAccess(user, "catalogo", "categorias", "UPDATE") ||
+    canAccess(user, "catalogo", "categorias", "DELETE");
+  const canActPais =
+    canAccess(user, "catalogo", "paises", "UPDATE") ||
+    canAccess(user, "catalogo", "paises", "DELETE");
+
   const [prodForm, setProdForm] = useState({
     sku: "",
     nombre: "",
@@ -28,6 +54,14 @@ export function CatalogPage() {
     unidad_medida: "UNIDAD",
     precio_lista: "",
     origen_comercial: "NACIONAL",
+    estado: "ACTIVO",
+  });
+  const [catForm, setCatForm] = useState({ nombre: "", descripcion: "", estado: "ACTIVO" });
+  const [paisForm, setPaisForm] = useState({
+    codigo_iso: "",
+    nombre: "",
+    moneda_oficial: "COP",
+    estado: "ACTIVO",
   });
 
   const loadData = useCallback(async () => {
@@ -73,27 +107,142 @@ export function CatalogPage() {
   const catPager = usePagination(categorias, 15);
   const paisPager = usePagination(paises, 15);
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
+  const openCreateProd = () => {
+    setEditingProdId(null);
+    setProdForm({
+      sku: "",
+      nombre: "",
+      id_categoria: categorias[0] ? String(categorias[0].id_categoria) : "1",
+      unidad_medida: "UNIDAD",
+      precio_lista: "",
+      origen_comercial: "NACIONAL",
+      estado: "ACTIVO",
+    });
+    setProdModal(true);
+  };
+
+  const openEditProd = (p: ProductoRecord) => {
+    setEditingProdId(p.id_producto);
+    setProdForm({
+      sku: p.sku,
+      nombre: p.nombre,
+      id_categoria: String(p.id_categoria),
+      unidad_medida: p.unidad_medida,
+      precio_lista: String(p.precio_lista),
+      origen_comercial: p.origen_comercial,
+      estado: p.estado,
+    });
+    setProdModal(true);
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await apiRequest("/catalogo/api/v1/productos/", {
-        method: "POST",
-        body: {
-          sku: prodForm.sku.trim(),
-          nombre: prodForm.nombre.trim(),
-          id_categoria: Number(prodForm.id_categoria),
-          unidad_medida: prodForm.unidad_medida,
-          precio_lista: Number(prodForm.precio_lista),
-          origen_comercial: prodForm.origen_comercial,
-        },
-      });
-      notify("Producto creado en catálogo.", "success");
+      const payload = {
+        sku: prodForm.sku.trim(),
+        nombre: prodForm.nombre.trim(),
+        id_categoria: Number(prodForm.id_categoria),
+        unidad_medida: prodForm.unidad_medida,
+        precio_lista: Number(prodForm.precio_lista),
+        origen_comercial: prodForm.origen_comercial,
+        ...(editingProdId !== null ? { estado: prodForm.estado } : {}),
+      };
+      if (editingProdId !== null) {
+        await apiRequest(`/catalogo/api/v1/productos/${editingProdId}/`, {
+          method: "PATCH",
+          body: payload,
+        });
+        notify("Producto actualizado correctamente.", "success");
+      } else {
+        await apiRequest("/catalogo/api/v1/productos/", {
+          method: "POST",
+          body: payload,
+        });
+        notify("Producto creado en catálogo.", "success");
+      }
       setProdModal(false);
-      setProdForm((f) => ({ ...f, sku: "", nombre: "", precio_lista: "" }));
       loadData();
     } catch (err) {
-      notify(err instanceof HttpError ? err.message : "No se pudo crear el producto.", "error");
+      notify(err instanceof HttpError ? err.message : "No se pudo guardar el producto.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveCategoria = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      if (editingCatId !== null) {
+        await apiRequest(`/catalogo/api/v1/categorias/${editingCatId}/`, {
+          method: "PATCH",
+          body: catForm,
+        });
+        notify("Categoría actualizada.", "success");
+      } else {
+        await apiRequest("/catalogo/api/v1/categorias/", {
+          method: "POST",
+          body: { nombre: catForm.nombre.trim(), descripcion: catForm.descripcion.trim() },
+        });
+        notify("Categoría creada.", "success");
+      }
+      setCatModal(false);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo guardar la categoría.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSavePais = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        codigo_iso: paisForm.codigo_iso.trim().toUpperCase(),
+        nombre: paisForm.nombre.trim(),
+        moneda_oficial: paisForm.moneda_oficial.trim().toUpperCase(),
+        ...(editingPaisId !== null ? { estado: paisForm.estado } : {}),
+      };
+      if (editingPaisId !== null) {
+        await apiRequest(`/catalogo/api/v1/paises/${editingPaisId}/`, {
+          method: "PATCH",
+          body: payload,
+        });
+        notify("País actualizado.", "success");
+      } else {
+        await apiRequest("/catalogo/api/v1/paises/", {
+          method: "POST",
+          body: payload,
+        });
+        notify("País registrado.", "success");
+      }
+      setPaisModal(false);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo guardar el país.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      const pathMap = {
+        producto: `/catalogo/api/v1/productos/${deleteTarget.id}/`,
+        categoria: `/catalogo/api/v1/categorias/${deleteTarget.id}/`,
+        pais: `/catalogo/api/v1/paises/${deleteTarget.id}/`,
+      };
+      await apiRequest(pathMap[deleteTarget.kind], { method: "DELETE" });
+      notify("Registro eliminado correctamente.", "success");
+      setDeleteTarget(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo eliminar el registro.", "error");
     } finally {
       setSaving(false);
     }
@@ -115,11 +264,43 @@ export function CatalogPage() {
           <PermissionGate access={{ esquema: "catalogo", tabla: "productos", accion: "INSERT" }}>
             <button
               type="button"
-              onClick={() => setProdModal(true)}
+              onClick={openCreateProd}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white"
             >
               <Plus className="h-4 w-4" />
               Nuevo Producto
+            </button>
+          </PermissionGate>
+        )}
+        {tab === "categorias" && (
+          <PermissionGate access={{ esquema: "catalogo", tabla: "categorias", accion: "INSERT" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingCatId(null);
+                setCatForm({ nombre: "", descripcion: "", estado: "ACTIVO" });
+                setCatModal(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white"
+            >
+              <Plus className="h-4 w-4" />
+              Nueva Categoría
+            </button>
+          </PermissionGate>
+        )}
+        {tab === "paises" && (
+          <PermissionGate access={{ esquema: "catalogo", tabla: "paises", accion: "INSERT" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingPaisId(null);
+                setPaisForm({ codigo_iso: "", nombre: "", moneda_oficial: "COP", estado: "ACTIVO" });
+                setPaisModal(true);
+              }}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white"
+            >
+              <Plus className="h-4 w-4" />
+              Nuevo País
             </button>
           </PermissionGate>
         )}
@@ -199,6 +380,7 @@ export function CatalogPage() {
                 <th className="py-3 px-4">Origen</th>
                 <th className="py-3 px-4 text-right">Precio Lista</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActProd && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -215,6 +397,20 @@ export function CatalogPage() {
                     ${Number(p.precio_lista).toLocaleString()}
                   </td>
                   <td className="py-3 px-4 text-emerald-300">{p.estado}</td>
+                  {canActProd && (
+                    <RowActions
+                      esquema="catalogo"
+                      tabla="productos"
+                      onEdit={() => openEditProd(p)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          kind: "producto",
+                          id: p.id_producto,
+                          label: `${p.sku} - ${p.nombre}`,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -235,6 +431,7 @@ export function CatalogPage() {
                 <th className="py-3 px-4">Categoría</th>
                 <th className="py-3 px-4">Descripción</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActCat && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -244,6 +441,28 @@ export function CatalogPage() {
                   <td className="py-3 px-4 font-medium text-white">{c.nombre}</td>
                   <td className="py-3 px-4 text-slate-400">{c.descripcion}</td>
                   <td className="py-3 px-4 text-emerald-300">{c.estado}</td>
+                  {canActCat && (
+                    <RowActions
+                      esquema="catalogo"
+                      tabla="categorias"
+                      onEdit={() => {
+                        setEditingCatId(c.id_categoria);
+                        setCatForm({
+                          nombre: c.nombre,
+                          descripcion: c.descripcion,
+                          estado: c.estado,
+                        });
+                        setCatModal(true);
+                      }}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          kind: "categoria",
+                          id: c.id_categoria,
+                          label: c.nombre,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -264,6 +483,7 @@ export function CatalogPage() {
                 <th className="py-3 px-4">País</th>
                 <th className="py-3 px-4">Moneda</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActPais && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -273,6 +493,29 @@ export function CatalogPage() {
                   <td className="py-3 px-4 font-medium text-white">{pa.nombre}</td>
                   <td className="py-3 px-4 font-mono text-slate-300">{pa.moneda_oficial}</td>
                   <td className="py-3 px-4 text-emerald-300">{pa.estado}</td>
+                  {canActPais && (
+                    <RowActions
+                      esquema="catalogo"
+                      tabla="paises"
+                      onEdit={() => {
+                        setEditingPaisId(pa.id_pais);
+                        setPaisForm({
+                          codigo_iso: pa.codigo_iso,
+                          nombre: pa.nombre,
+                          moneda_oficial: pa.moneda_oficial,
+                          estado: pa.estado,
+                        });
+                        setPaisModal(true);
+                      }}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          kind: "pais",
+                          id: pa.id_pais,
+                          label: `${pa.codigo_iso} - ${pa.nombre}`,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -288,11 +531,11 @@ export function CatalogPage() {
 
       <Modal
         open={prodModal}
-        title="Nuevo Producto"
-        subtitle="Registra un SKU en el catálogo maestro con su categoría, unidad y precio base."
+        title={editingProdId !== null ? `Editar Producto #${editingProdId}` : "Nuevo Producto"}
+        subtitle="Administra el SKU, categoría, unidad, precio base y estado."
         onClose={() => setProdModal(false)}
       >
-        <form onSubmit={handleCreateProduct} className="space-y-4">
+        <form onSubmit={handleSaveProduct} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
@@ -381,6 +624,19 @@ export function CatalogPage() {
               </select>
             </div>
           </div>
+          {editingProdId !== null && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={prodForm.estado}
+                onChange={(e) => setProdForm((f) => ({ ...f, estado: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="DESCONTINUADO">DESCONTINUADO</option>
+              </select>
+            </div>
+          )}
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -399,6 +655,148 @@ export function CatalogPage() {
           </div>
         </form>
       </Modal>
+
+      <Modal
+        open={catModal}
+        title={editingCatId !== null ? `Editar Categoría #${editingCatId}` : "Nueva Categoría"}
+        onClose={() => setCatModal(false)}
+      >
+        <form onSubmit={handleSaveCategoria} className="space-y-4">
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Nombre</label>
+            <input
+              type="text"
+              value={catForm.nombre}
+              onChange={(e) => setCatForm((f) => ({ ...f, nombre: e.target.value }))}
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+              required
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Descripción</label>
+            <input
+              type="text"
+              value={catForm.descripcion}
+              onChange={(e) => setCatForm((f) => ({ ...f, descripcion: e.target.value }))}
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+              required
+            />
+          </div>
+          {editingCatId !== null && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={catForm.estado}
+                onChange={(e) => setCatForm((f) => ({ ...f, estado: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="INACTIVO">INACTIVO</option>
+              </select>
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCatModal(false)}
+              className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white"
+            >
+              Guardar
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={paisModal}
+        title={editingPaisId !== null ? `Editar País #${editingPaisId}` : "Nuevo País"}
+        onClose={() => setPaisModal(false)}
+      >
+        <form onSubmit={handleSavePais} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Código ISO</label>
+              <input
+                type="text"
+                maxLength={3}
+                placeholder="COL"
+                value={paisForm.codigo_iso}
+                onChange={(e) => setPaisForm((f) => ({ ...f, codigo_iso: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white font-mono"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Moneda Oficial</label>
+              <input
+                type="text"
+                maxLength={3}
+                placeholder="COP"
+                value={paisForm.moneda_oficial}
+                onChange={(e) => setPaisForm((f) => ({ ...f, moneda_oficial: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white font-mono"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Nombre del país</label>
+            <input
+              type="text"
+              placeholder="Colombia"
+              value={paisForm.nombre}
+              onChange={(e) => setPaisForm((f) => ({ ...f, nombre: e.target.value }))}
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+              required
+            />
+          </div>
+          {editingPaisId !== null && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={paisForm.estado}
+                onChange={(e) => setPaisForm((f) => ({ ...f, estado: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="INACTIVO">INACTIVO</option>
+              </select>
+            </div>
+          )}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setPaisModal(false)}
+              className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white"
+            >
+              Guardar
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDeleteModal
+        open={deleteTarget !== null}
+        title="Confirmar Eliminación"
+        description={`¿Confirmas eliminar "${deleteTarget?.label ?? ""}"? Esta acción no se puede deshacer.`}
+        deleting={saving}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

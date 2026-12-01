@@ -1,28 +1,56 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Building, Loader2, Plus, Users } from "lucide-react";
+import { ConfirmDeleteModal } from "../../../components/ConfirmDeleteModal";
 import { Modal } from "../../../components/Modal";
 import { Pagination } from "../../../components/Pagination";
 import { PermissionGate } from "../../../components/PermissionGate";
+import { RowActions } from "../../../components/RowActions";
 import { useToast } from "../../../components/ToastProvider";
+import { useAuth } from "../../../context/AuthContext";
 import { usePagination } from "../../../hooks/usePagination";
 import { apiRequest, HttpError } from "../../../lib/apiClient";
-import type { ClienteRecord, ProveedorRecord, SegmentoRecord } from "../../../types/operations";
+import { canAccess } from "../../../lib/rbac";
+import type {
+  ClienteRecord,
+  PaisRecord,
+  ProveedorRecord,
+  SegmentoRecord,
+} from "../../../types/operations";
 
 type TercerosTab = "clientes" | "proveedores";
 
 export function TercerosPage() {
+  const { user } = useAuth();
   const { notify } = useToast();
   const [tab, setTab] = useState<TercerosTab>("clientes");
   const [clientes, setClientes] = useState<ClienteRecord[]>([]);
   const [proveedores, setProveedores] = useState<ProveedorRecord[]>([]);
   const [segmentos, setSegmentos] = useState<SegmentoRecord[]>([]);
+  const [paises, setPaises] = useState<PaisRecord[]>([]);
   const [loading, setLoading] = useState(true);
 
   const clientesPager = usePagination(clientes, 15);
   const provPager = usePagination(proveedores, 15);
 
   const [clienteModal, setClienteModal] = useState(false);
+  const [editingClienteId, setEditingClienteId] = useState<number | null>(null);
+  const [provModal, setProvModal] = useState(false);
+  const [editingProvId, setEditingProvId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    kind: "cliente" | "proveedor";
+    id: number;
+    label: string;
+  } | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const canReadPaises = canAccess(user, "catalogo", "paises", "SELECT");
+  const canActClientes =
+    canAccess(user, "terceros", "clientes", "UPDATE") ||
+    canAccess(user, "terceros", "clientes", "DELETE");
+  const canActProveedores =
+    canAccess(user, "terceros", "proveedores", "UPDATE") ||
+    canAccess(user, "terceros", "proveedores", "DELETE");
+
   const [clienteForm, setClienteForm] = useState({
     id_segmento: "1",
     tipo_documento: "NIT",
@@ -32,6 +60,16 @@ export function TercerosPage() {
     telefono: "",
     ambito_cliente: "NACIONAL",
     cupo_credito: "0",
+    estado: "ACTIVO",
+  });
+  const [provForm, setProvForm] = useState({
+    identificacion: "",
+    razon_social: "",
+    id_pais: "1",
+    ciudad: "",
+    correo: "",
+    telefono: "",
+    estado: "ACTIVO",
   });
 
   const loadData = useCallback(async () => {
@@ -48,41 +86,162 @@ export function TercerosPage() {
       if (Array.isArray(s) && s.length > 0) {
         setClienteForm((f) => ({ ...f, id_segmento: String(s[0].id_segmento) }));
       }
+      if (canReadPaises) {
+        apiRequest<PaisRecord[]>("/catalogo/api/v1/paises/")
+          .then((ps) => {
+            if (Array.isArray(ps) && ps.length > 0) {
+              setPaises(ps);
+              setProvForm((f) => ({ ...f, id_pais: String(ps[0].id_pais) }));
+            }
+          })
+          .catch(() => {});
+      }
     } catch (err) {
       notify(err instanceof HttpError ? err.message : "Error cargando terceros.", "error");
     } finally {
       setLoading(false);
     }
-  }, [notify]);
+  }, [notify, canReadPaises]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  const handleCreateCliente = async (e: React.FormEvent) => {
+  const openCreateCliente = () => {
+    setEditingClienteId(null);
+    setClienteForm({
+      id_segmento: segmentos[0] ? String(segmentos[0].id_segmento) : "1",
+      tipo_documento: "NIT",
+      num_documento: "",
+      nombre_completo: "",
+      correo: "",
+      telefono: "",
+      ambito_cliente: "NACIONAL",
+      cupo_credito: "0",
+      estado: "ACTIVO",
+    });
+    setClienteModal(true);
+  };
+
+  const openEditCliente = (c: ClienteRecord) => {
+    setEditingClienteId(c.id_cliente);
+    setClienteForm({
+      id_segmento: String(c.id_segmento),
+      tipo_documento: c.tipo_documento,
+      num_documento: c.num_documento,
+      nombre_completo: c.nombre_completo,
+      correo: c.correo,
+      telefono: c.telefono,
+      ambito_cliente: c.ambito_cliente,
+      cupo_credito: String(c.cupo_credito),
+      estado: c.estado,
+    });
+    setClienteModal(true);
+  };
+
+  const handleSaveCliente = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
-      await apiRequest("/terceros/api/v1/clientes/", {
-        method: "POST",
-        body: {
-          ...clienteForm,
-          id_segmento: Number(clienteForm.id_segmento),
-          cupo_credito: Number(clienteForm.cupo_credito || 0),
-        },
-      });
-      notify("Cliente registrado.", "success");
+      const payload = {
+        ...clienteForm,
+        id_segmento: Number(clienteForm.id_segmento),
+        cupo_credito: Number(clienteForm.cupo_credito || 0),
+      };
+      if (editingClienteId !== null) {
+        await apiRequest(`/terceros/api/v1/clientes/${editingClienteId}/`, {
+          method: "PATCH",
+          body: payload,
+        });
+        notify("Cliente actualizado correctamente.", "success");
+      } else {
+        await apiRequest("/terceros/api/v1/clientes/", {
+          method: "POST",
+          body: payload,
+        });
+        notify("Cliente registrado.", "success");
+      }
       setClienteModal(false);
-      setClienteForm((f) => ({
-        ...f,
-        num_documento: "",
-        nombre_completo: "",
-        correo: "",
-        telefono: "",
-      }));
       loadData();
     } catch (err) {
-      notify(err instanceof HttpError ? err.message : "No se pudo crear el cliente.", "error");
+      notify(err instanceof HttpError ? err.message : "No se pudo guardar el cliente.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openCreateProv = () => {
+    setEditingProvId(null);
+    setProvForm({
+      identificacion: "",
+      razon_social: "",
+      id_pais: paises[0] ? String(paises[0].id_pais) : "1",
+      ciudad: "",
+      correo: "",
+      telefono: "",
+      estado: "ACTIVO",
+    });
+    setProvModal(true);
+  };
+
+  const openEditProv = (p: ProveedorRecord) => {
+    setEditingProvId(p.id_proveedor);
+    setProvForm({
+      identificacion: p.identificacion,
+      razon_social: p.razon_social,
+      id_pais: String(p.id_pais),
+      ciudad: p.ciudad,
+      correo: p.correo,
+      telefono: p.telefono,
+      estado: p.estado,
+    });
+    setProvModal(true);
+  };
+
+  const handleSaveProv = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        ...provForm,
+        id_pais: Number(provForm.id_pais),
+      };
+      if (editingProvId !== null) {
+        await apiRequest(`/terceros/api/v1/proveedores/${editingProvId}/`, {
+          method: "PATCH",
+          body: payload,
+        });
+        notify("Proveedor actualizado correctamente.", "success");
+      } else {
+        await apiRequest("/terceros/api/v1/proveedores/", {
+          method: "POST",
+          body: payload,
+        });
+        notify("Proveedor registrado.", "success");
+      }
+      setProvModal(false);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo guardar el proveedor.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      const url =
+        deleteTarget.kind === "cliente"
+          ? `/terceros/api/v1/clientes/${deleteTarget.id}/`
+          : `/terceros/api/v1/proveedores/${deleteTarget.id}/`;
+      await apiRequest(url, { method: "DELETE" });
+      notify("Registro eliminado correctamente.", "success");
+      setDeleteTarget(null);
+      loadData();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo eliminar el registro.", "error");
     } finally {
       setSaving(false);
     }
@@ -100,15 +259,26 @@ export function TercerosPage() {
           </p>
         </div>
 
-        {tab === "clientes" && (
+        {tab === "clientes" ? (
           <PermissionGate access={{ esquema: "terceros", tabla: "clientes", accion: "INSERT" }}>
             <button
               type="button"
-              onClick={() => setClienteModal(true)}
+              onClick={openCreateCliente}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white"
             >
               <Plus className="h-4 w-4" />
               Nuevo Cliente
+            </button>
+          </PermissionGate>
+        ) : (
+          <PermissionGate access={{ esquema: "terceros", tabla: "proveedores", accion: "INSERT" }}>
+            <button
+              type="button"
+              onClick={openCreateProv}
+              className="inline-flex items-center gap-2 rounded-lg bg-blue-600 hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white"
+            >
+              <Plus className="h-4 w-4" />
+              Nuevo Proveedor
             </button>
           </PermissionGate>
         )}
@@ -159,6 +329,7 @@ export function TercerosPage() {
                 <th className="py-3 px-4">Correo</th>
                 <th className="py-3 px-4 text-right">Cupo Crédito</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActClientes && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -174,6 +345,20 @@ export function TercerosPage() {
                     ${Number(c.cupo_credito).toLocaleString()}
                   </td>
                   <td className="py-3 px-4 text-emerald-300">{c.estado}</td>
+                  {canActClientes && (
+                    <RowActions
+                      esquema="terceros"
+                      tabla="clientes"
+                      onEdit={() => openEditCliente(c)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          kind: "cliente",
+                          id: c.id_cliente,
+                          label: c.nombre_completo,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -196,6 +381,7 @@ export function TercerosPage() {
                 <th className="py-3 px-4">Correo</th>
                 <th className="py-3 px-4">Teléfono</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActProveedores && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -207,6 +393,20 @@ export function TercerosPage() {
                   <td className="py-3 px-4 text-slate-400">{p.correo}</td>
                   <td className="py-3 px-4 text-slate-300">{p.telefono}</td>
                   <td className="py-3 px-4 text-emerald-300">{p.estado}</td>
+                  {canActProveedores && (
+                    <RowActions
+                      esquema="terceros"
+                      tabla="proveedores"
+                      onEdit={() => openEditProv(p)}
+                      onDelete={() =>
+                        setDeleteTarget({
+                          kind: "proveedor",
+                          id: p.id_proveedor,
+                          label: p.razon_social,
+                        })
+                      }
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -222,11 +422,11 @@ export function TercerosPage() {
 
       <Modal
         open={clienteModal}
-        title="Nuevo Cliente"
-        subtitle="Registra la ficha comercial y el segmento de descuento del cliente."
+        title={editingClienteId !== null ? `Editar Cliente #${editingClienteId}` : "Nuevo Cliente"}
+        subtitle="Administra la ficha comercial y el segmento de descuento del cliente."
         onClose={() => setClienteModal(false)}
       >
-        <form onSubmit={handleCreateCliente} className="space-y-4">
+        <form onSubmit={handleSaveCliente} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
@@ -328,6 +528,20 @@ export function TercerosPage() {
               />
             </div>
           </div>
+          {editingClienteId !== null && (
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={clienteForm.estado}
+                onChange={(e) => setClienteForm((f) => ({ ...f, estado: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="ACTIVO">ACTIVO</option>
+                <option value="INACTIVO">INACTIVO</option>
+                <option value="BLOQUEADO">BLOQUEADO</option>
+              </select>
+            </div>
+          )}
           <div className="flex justify-end gap-2">
             <button
               type="button"
@@ -346,6 +560,136 @@ export function TercerosPage() {
           </div>
         </form>
       </Modal>
+
+      <Modal
+        open={provModal}
+        title={editingProvId !== null ? `Editar Proveedor #${editingProvId}` : "Nuevo Proveedor"}
+        subtitle="Administra los datos fiscales y de contacto del proveedor."
+        onClose={() => setProvModal(false)}
+      >
+        <form onSubmit={handleSaveProv} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">
+                Identificación / NIT
+              </label>
+              <input
+                type="text"
+                value={provForm.identificacion}
+                onChange={(e) => setProvForm((f) => ({ ...f, identificacion: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Ciudad</label>
+              <input
+                type="text"
+                value={provForm.ciudad}
+                onChange={(e) => setProvForm((f) => ({ ...f, ciudad: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Razón social</label>
+            <input
+              type="text"
+              value={provForm.razon_social}
+              onChange={(e) => setProvForm((f) => ({ ...f, razon_social: e.target.value }))}
+              className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+              required
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Correo</label>
+              <input
+                type="email"
+                value={provForm.correo}
+                onChange={(e) => setProvForm((f) => ({ ...f, correo: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Teléfono</label>
+              <input
+                type="text"
+                value={provForm.telefono}
+                onChange={(e) => setProvForm((f) => ({ ...f, telefono: e.target.value }))}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                required
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">País</label>
+              {paises.length > 0 ? (
+                <select
+                  value={provForm.id_pais}
+                  onChange={(e) => setProvForm((f) => ({ ...f, id_pais: e.target.value }))}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+                >
+                  {paises.map((pa) => (
+                    <option key={pa.id_pais} value={pa.id_pais}>
+                      {pa.nombre} ({pa.codigo_iso})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="number"
+                  min={1}
+                  value={provForm.id_pais}
+                  onChange={(e) => setProvForm((f) => ({ ...f, id_pais: e.target.value }))}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                />
+              )}
+            </div>
+            {editingProvId !== null && (
+              <div>
+                <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+                <select
+                  value={provForm.estado}
+                  onChange={(e) => setProvForm((f) => ({ ...f, estado: e.target.value }))}
+                  className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+                >
+                  <option value="ACTIVO">ACTIVO</option>
+                  <option value="INACTIVO">INACTIVO</option>
+                </select>
+              </div>
+            )}
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setProvModal(false)}
+              className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white"
+            >
+              Guardar
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDeleteModal
+        open={deleteTarget !== null}
+        title="Confirmar Eliminación"
+        description={`¿Confirmas eliminar "${deleteTarget?.label ?? ""}"? Esta acción no se puede deshacer.`}
+        deleting={saving}
+        onConfirm={handleConfirmDelete}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

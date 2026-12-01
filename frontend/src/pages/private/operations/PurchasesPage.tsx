@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
+import { ConfirmDeleteModal } from "../../../components/ConfirmDeleteModal";
 import { Modal } from "../../../components/Modal";
 import { Pagination } from "../../../components/Pagination";
 import { PermissionGate } from "../../../components/PermissionGate";
+import { RowActions } from "../../../components/RowActions";
 import { useToast } from "../../../components/ToastProvider";
 import { useAuth } from "../../../context/AuthContext";
 import { usePagination } from "../../../hooks/usePagination";
@@ -32,7 +34,13 @@ export function PurchasesPage() {
   const ordenesPager = usePagination(ordenes, 15);
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [editOrden, setEditOrden] = useState<OrdenCompraRecord | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<OrdenCompraRecord | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const canActOrden =
+    canAccess(user, "compras", "ordenes_compra", "UPDATE") ||
+    canAccess(user, "compras", "ordenes_compra", "DELETE");
   const [header, setHeader] = useState({
     id_proveedor: "1",
     id_almacen_destino: "1",
@@ -198,6 +206,46 @@ export function PurchasesPage() {
     }
   };
 
+  const handleSaveEditOrden = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editOrden) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/compras/api/v1/ordenes/${editOrden.id_orden_compra}/`, {
+        method: "PATCH",
+        body: {
+          estado: editOrden.estado,
+          fecha_estimada: editOrden.fecha_estimada,
+          id_almacen_destino: Number(editOrden.id_almacen_destino),
+        },
+      });
+      notify("Orden de compra actualizada.", "success");
+      setEditOrden(null);
+      loadOrdenes();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "Error actualizando orden.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteOrden = async () => {
+    if (!deleteTarget) return;
+    setSaving(true);
+    try {
+      await apiRequest(`/compras/api/v1/ordenes/${deleteTarget.id_orden_compra}/`, {
+        method: "DELETE",
+      });
+      notify("Orden de compra eliminada.", "success");
+      setDeleteTarget(null);
+      loadOrdenes();
+    } catch (err) {
+      notify(err instanceof HttpError ? err.message : "No se pudo eliminar la orden.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -239,6 +287,7 @@ export function PurchasesPage() {
                 <th className="py-3 px-4">Entrega Estimada</th>
                 <th className="py-3 px-4 text-right">Total</th>
                 <th className="py-3 px-4">Estado</th>
+                {canActOrden && <th className="py-3 px-4 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -261,6 +310,14 @@ export function PurchasesPage() {
                       {o.estado}
                     </span>
                   </td>
+                  {canActOrden && (
+                    <RowActions
+                      esquema="compras"
+                      tabla="ordenes_compra"
+                      onEdit={() => setEditOrden(o)}
+                      onDelete={() => setDeleteTarget(o)}
+                    />
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -482,6 +539,54 @@ export function PurchasesPage() {
           </div>
         </form>
       </Modal>
+
+      <Modal
+        open={editOrden !== null}
+        title="Editar Orden de Compra"
+        subtitle={editOrden?.id_orden_compra}
+        onClose={() => setEditOrden(null)}
+      >
+        {editOrden && (
+          <form onSubmit={handleSaveEditOrden} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Estado</label>
+              <select
+                value={editOrden.estado}
+                onChange={(e) => setEditOrden({ ...editOrden, estado: e.target.value })}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-xs text-white"
+              >
+                <option value="EMITIDA">EMITIDA</option>
+                <option value="RECIBIDA_PARCIAL">RECIBIDA_PARCIAL</option>
+                <option value="COMPLETADA">COMPLETADA</option>
+                <option value="CANCELADA">CANCELADA</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-300 mb-1">Fecha estimada</label>
+              <input
+                type="date"
+                value={editOrden.fecha_estimada}
+                onChange={(e) => setEditOrden({ ...editOrden, fecha_estimada: e.target.value })}
+                className="w-full rounded-lg bg-slate-950 border border-slate-800 px-3 py-2 text-sm text-white"
+                required
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditOrden(null)} className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300">Cancelar</button>
+              <button type="submit" disabled={saving} className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white">Guardar</button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      <ConfirmDeleteModal
+        open={deleteTarget !== null}
+        title="Eliminar Orden de Compra"
+        description={`¿Confirmas eliminar la orden ${deleteTarget?.id_orden_compra ?? ""}?`}
+        deleting={saving}
+        onConfirm={handleDeleteOrden}
+        onClose={() => setDeleteTarget(null)}
+      />
     </div>
   );
 }

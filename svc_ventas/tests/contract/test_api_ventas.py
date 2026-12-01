@@ -196,3 +196,41 @@ def test_rbac_gerencia_no_accede_a_ventas_y_anonimo_401():
         + generate_jwt({"user_id": 6, "username": "ger_ricardo", "rol": "GERENCIA", "sede_id": 2})
     )
     assert gerencia.get('/api/v1/pedidos/').status_code == 403
+
+
+
+def _client_for(rol, user_id=70):
+    c = APIClient()
+    c.credentials(
+        HTTP_AUTHORIZATION="Bearer "
+        + generate_jwt({"user_id": user_id, "username": f"u_{rol.lower()}", "rol": rol, "sede_id": 1})
+    )
+    return c
+
+
+def test_rbac_patch_y_delete_pedido(client):
+    payload = {
+        "id_sede": 1,
+        "id_relacion": str(uuid.uuid4()),
+        "id_almacen": 1,
+        "id_cliente": 1,
+        "id_direccion_entrega": str(uuid.uuid4()),
+        "id_empleado": 1,
+        "items": [{"id_producto": 3, "cantidad": 1, "precio_unitario": 5000.0}],
+    }
+    ped_id = client.post('/api/v1/pedidos/', payload, format='json').json()["id_pedido"]
+    url = f'/api/v1/pedidos/{ped_id}/'
+
+    auditor = _client_for("AUDITOR")
+    vendedor = _client_for("VENDEDOR")
+
+    assert auditor.patch(url, {"estado": "CANCELADO"}, format='json').status_code == 403
+    assert auditor.delete(url).status_code == 403
+
+    res = vendedor.patch(url, {"estado": "CONFIRMADO"}, format='json')
+    assert res.status_code == 200
+    assert res.json()["estado"] == "CONFIRMADO"
+    assert vendedor.delete(url).status_code == 403
+
+    assert client.delete(url).status_code == 200
+    assert client.get(url).status_code == 404

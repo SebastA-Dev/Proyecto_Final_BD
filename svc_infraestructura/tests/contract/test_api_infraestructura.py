@@ -106,3 +106,33 @@ def test_listar_todos_almacenes_sin_id_sede(api_client, sede_fixture):
     assert response.status_code == 200
     data = response.json()
     assert any(a["nombre"] == "Bodega Global Test" for a in data)
+
+
+
+def _client_for(rol, user_id=50):
+    c = APIClient()
+    c.credentials(
+        HTTP_AUTHORIZATION="Bearer "
+        + generate_jwt({"user_id": user_id, "username": f"u_{rol.lower()}", "rol": rol, "sede_id": 1})
+    )
+    return c
+
+
+@pytest.mark.django_db
+def test_rbac_patch_y_delete_sede(api_client, sede_fixture):
+    auditor = _client_for("AUDITOR")
+    url = f"/api/v1/sedes/{sede_fixture.id_sede}/"
+
+    # Rol de solo lectura: no puede modificar ni eliminar
+    assert auditor.patch(url, {"nombre": "Hack"}, format="json").status_code == 403
+    assert auditor.delete(url).status_code == 403
+
+    # Administrador (TOTAL): puede modificar y eliminar
+    res = api_client.patch(url, {"nombre": "Sede Medellín Centro", "estado": "INACTIVA"}, format="json")
+    assert res.status_code == 200
+    assert res.json()["nombre"] == "Sede Medellín Centro"
+    assert SedeModel.objects.get(id_sede=sede_fixture.id_sede).estado == "INACTIVA"
+
+    assert api_client.delete(url).status_code == 200
+    assert not SedeModel.objects.filter(id_sede=sede_fixture.id_sede).exists()
+    assert api_client.delete(url).status_code == 404
