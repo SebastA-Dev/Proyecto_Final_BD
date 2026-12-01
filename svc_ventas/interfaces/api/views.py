@@ -4,6 +4,7 @@ Controladores REST (ViewSets) para Ventas, Pagos y Devoluciones (IVentasAPI).
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from shared_kernel.infrastructure.rbac import method_table_permission, require_table_access
 
 from ..serializers.ventas_serializers import (
     CrearPedidoSerializer, RegistrarPagoSerializer, RegistrarDevolucionSerializer
@@ -32,7 +33,7 @@ def _get_service() -> VentasApplicationService:
 
 class PedidoVentaViewSet(viewsets.ViewSet):
     """Endpoints para el Ciclo de Vida de Pedidos B2B y Sagas Transaccionales."""
-    permission_classes = []
+    permission_classes = [method_table_permission("ventas", "pedidos_venta")]
 
     def list(self, request):
         id_sede = request.query_params.get('id_sede')
@@ -137,7 +138,7 @@ class PedidoVentaViewSet(viewsets.ViewSet):
         except ValueError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=['post'], permission_classes=[require_table_access("ventas", "pedidos_venta", "UPDATE")])
     def rollback(self, request):
         """Compensación transaccional Saga mediante id_relacion."""
         id_relacion = request.data.get('id_relacion')
@@ -158,14 +159,12 @@ class PedidoVentaViewSet(viewsets.ViewSet):
 
 class PagoViewSet(viewsets.ViewSet):
     """Endpoints de Registro y Confirmación de Pagos."""
-    permission_classes = []
+    permission_classes = [method_table_permission("ventas", "pagos")]
 
     def list(self, request):
         id_pedido = request.query_params.get('id_pedido')
-        if not id_pedido:
-            return Response({"error": "id_pedido es requerido como filtro."}, status=status.HTTP_400_BAD_REQUEST)
         repo = DjangoPagoRepository()
-        pagos = repo.listar_por_pedido(id_pedido)
+        pagos = repo.listar_por_pedido(id_pedido) if id_pedido else repo.listar()
         data = [
             {
                 "id_pago": p.id_pago,
@@ -211,7 +210,27 @@ class PagoViewSet(viewsets.ViewSet):
 
 class DevolucionViewSet(viewsets.ViewSet):
     """Endpoints de Devoluciones y Reversión de Mercancía."""
-    permission_classes = []
+    permission_classes = [method_table_permission("ventas", "devoluciones")]
+
+    def list(self, request):
+        id_sede = request.query_params.get('id_sede')
+        sede_int = int(id_sede) if id_sede else None
+        repo = DjangoDevolucionRepository()
+        devoluciones = repo.listar(id_sede=sede_int)
+        data = [
+            {
+                "id_devolucion": d.id_devolucion,
+                "id_relacion": d.id_relacion,
+                "id_pedido": d.id_pedido,
+                "id_sede": d.id_sede,
+                "id_motivo": d.id_motivo,
+                "fecha_devolucion": d.fecha_solicitud.isoformat(),
+                "estado": d.estado.value,
+                "rechazo": d.rechazo,
+            }
+            for d in devoluciones
+        ]
+        return Response(data, status=status.HTTP_200_OK)
 
     def create(self, request):
         serializer = RegistrarDevolucionSerializer(data=request.data)

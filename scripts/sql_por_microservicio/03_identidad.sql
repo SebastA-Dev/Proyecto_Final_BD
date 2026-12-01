@@ -225,26 +225,26 @@ ON CONFLICT (id_empleado) DO NOTHING;
 SELECT setval('identidad.empleados_id_empleado_seq', GREATEST(COALESCE((SELECT MAX(id_empleado) FROM identidad.empleados), 1), 20), true);
 
 INSERT INTO identidad.usuarios (id_usuario, id_empleado, nombre_usuario, password_hash, rol, estado) VALUES
-(1, 1, 'admin_carlos', 'scrypt:32768:8:1$saltedhash$pass1', 'ADMINISTRADOR', 'ACTIVO'),
-(2, 2, 'inv_andrea', 'scrypt:32768:8:1$saltedhash$pass2', 'RESPONSABLE_INVENTARIO', 'ACTIVO'),
-(3, 3, 'vend_felipe', 'scrypt:32768:8:1$saltedhash$pass3', 'VENDEDOR', 'ACTIVO'),
-(4, 4, 'vend_laura', 'scrypt:32768:8:1$saltedhash$pass4', 'VENDEDOR', 'ACTIVO'),
-(5, 5, 'comp_juan', 'scrypt:32768:8:1$saltedhash$pass5', 'RESPONSABLE_COMPRAS', 'ACTIVO'),
-(6, 6, 'ger_ricardo', 'scrypt:32768:8:1$saltedhash$pass6', 'GERENCIA', 'ACTIVO'),
-(7, 7, 'inv_marcela', 'scrypt:32768:8:1$saltedhash$pass7', 'RESPONSABLE_INVENTARIO', 'ACTIVO'),
-(8, 8, 'vend_camilo', 'scrypt:32768:8:1$saltedhash$pass8', 'VENDEDOR', 'ACTIVO'),
-(9, 9, 'ger_gustavo', 'scrypt:32768:8:1$saltedhash$pass9', 'GERENCIA', 'ACTIVO'),
-(10, 10, 'inv_tatiana', 'scrypt:32768:8:1$saltedhash$pass10', 'RESPONSABLE_INVENTARIO', 'ACTIVO'),
-(11, 11, 'vend_sandra', 'scrypt:32768:8:1$saltedhash$pass11', 'VENDEDOR', 'ACTIVO'),
-(12, 12, 'ger_alejandro', 'scrypt:32768:8:1$saltedhash$pass12', 'GERENCIA', 'ACTIVO'),
-(13, 13, 'inv_paula', 'scrypt:32768:8:1$saltedhash$pass13', 'RESPONSABLE_INVENTARIO', 'ACTIVO'),
-(14, 14, 'vend_mateo', 'scrypt:32768:8:1$saltedhash$pass14', 'VENDEDOR', 'ACTIVO'),
-(15, 15, 'vend_valentina', 'scrypt:32768:8:1$saltedhash$pass15', 'VENDEDOR', 'ACTIVO'),
-(16, 16, 'admin_roberto', 'scrypt:32768:8:1$saltedhash$pass16', 'ADMINISTRADOR', 'ACTIVO'),
-(17, 17, 'comp_oscar', 'scrypt:32768:8:1$saltedhash$pass17', 'RESPONSABLE_COMPRAS', 'ACTIVO'),
-(18, 18, 'audit_diana', 'scrypt:32768:8:1$saltedhash$pass18', 'AUDITOR', 'ACTIVO'),
-(19, 19, 'audit_jorge', 'scrypt:32768:8:1$saltedhash$pass19', 'AUDITOR', 'ACTIVO'),
-(20, 20, 'inv_diego', 'scrypt:32768:8:1$saltedhash$pass20', 'RESPONSABLE_INVENTARIO', 'ACTIVO')
+(1, 1, 'admin_carlos', 'pbkdf2_sha256$1000000$Wnv211UjYb7JyLIeAnL8vx$BSv1aGBxqQrVhoYJq2xwOAKyv4KvK4pdoQuVEINgT4A=', 'ADMINISTRADOR', 'ACTIVO'),
+(2, 2, 'inv_andrea', 'pbkdf2_sha256$1000000$qynXP1VOjyxQjFkkKZdVFM$IFjJ4SYbTHc6Dj0k9ibnEvpcvcWoq4eBTE8ADaWN0Q0=', 'RESPONSABLE_INVENTARIO', 'ACTIVO'),
+(3, 3, 'vend_felipe', 'pbkdf2_sha256$1000000$dFg1JyyYqMAhKFyitdpsS0$uA3ill0EQbaZN900G3MfENqjqP7D8z64fulFulEdmLg=', 'VENDEDOR', 'ACTIVO'),
+(4, 4, 'vend_laura', 'pbkdf2_sha256$1000000$96W7ESbFjbYbsDLgHuZ1I2$FUmrDelFHBGae8yfSoSls7U3kPX9kf3V4X4uL8HT/gI=', 'VENDEDOR', 'ACTIVO'),
+(5, 5, 'comp_juan', 'pbkdf2_sha256$1000000$7TwFBhGkJlEhyo2iHvTvaQ$XmV+7CswRl8WesYn9sX9ybOI/xgKxbAVj9ZUTQcY28A=', 'RESPONSABLE_COMPRAS', 'ACTIVO'),
+(6, 6, 'ger_ricardo', 'pbkdf2_sha256$1000000$39duvBiganSWSMwj8J0fSx$J4kzC/ec2Pv2KjhlnO7n0OvrK6x1Ex2FgExjkrrJjF8=', 'GERENCIA', 'ACTIVO'),
+(7, 7, 'inv_marcela', 'pbkdf2_sha256$1000000$Q9dggg7Y7bv7JaTtVLwHrs$E1vY0K9PxRuEcQC/Gg8QwrxfUmfOeLKCzV/u1GKeVbo=', 'RESPONSABLE_INVENTARIO', 'ACTIVO'),
+(8, 8, 'vend_camilo', 'pbkdf2_sha256$1000000$PNNTD4ZxQee9WGweVHFmFN$wN0kGA0waVsDEweUQbDkYMjMr+ZznhJDYye82nkr/M8=', 'VENDEDOR', 'ACTIVO'),
+(9, 9, 'ger_gustavo', 'pbkdf2_sha256$1000000$Wo1TcrSwMnHTGaINTLaGh6$TyzuO125fU9ojTMji4WfOQLl4hJOIYasJ0oICgDKYcM=', 'GERENCIA', 'ACTIVO'),
+(10, 10, 'inv_tatiana', 'pbkdf2_sha256$1000000$0TWOHPeyQ5ZOmBeTydBhdh$Ry6Fe88noaxKmXiQA4/b9H5der+/kpsYVIM+bt4Wfmo=', 'RESPONSABLE_INVENTARIO', 'ACTIVO'),
+(11, 11, 'vend_sandra', 'pbkdf2_sha256$1000000$2TPXsZWZTW0s1s2mQuTp2K$6f5caB2kG3F8k7LDvX/NN5V2tMyFJOU5rmz92ZkiCl0=', 'VENDEDOR', 'ACTIVO'),
+(12, 12, 'ger_alejandro', 'pbkdf2_sha256$1000000$zXSTygwbBGHScroNiUJw7o$n0/4IJmsNXAemrhhrKsdfAlkq9TdU0Mv3ScEK/cRl7o=', 'GERENCIA', 'ACTIVO'),
+(13, 13, 'inv_paula', 'pbkdf2_sha256$1000000$eDWv9DnhYlLvH1spW4CjQQ$Limb1j6e6iBH1kFV8Lj80PigR6j8RTshu2nUqpN2IKs=', 'RESPONSABLE_INVENTARIO', 'ACTIVO'),
+(14, 14, 'vend_mateo', 'pbkdf2_sha256$1000000$tjxBqpZX8jXGmE7ccH01Mu$WaQ6sRNJqiyvGARK+r+hHOm92VGFdZMFkvATaxeRdwU=', 'VENDEDOR', 'ACTIVO'),
+(15, 15, 'vend_valentina', 'pbkdf2_sha256$1000000$53e7HJxmcz7TzobzmSHUUz$rEGvO0a6Xk5QFbbeli6Z8w/u/iT0qi+uQQvtWc4hYng=', 'VENDEDOR', 'ACTIVO'),
+(16, 16, 'admin_roberto', 'pbkdf2_sha256$1000000$HybSVnGQAnXWe04CZgzRbb$a20GwaYy/jrhxGPHjC7v0km88xhotcdDA1K0VNqvKmE=', 'ADMINISTRADOR', 'ACTIVO'),
+(17, 17, 'comp_oscar', 'pbkdf2_sha256$1000000$9zib5C69MzeP71AGuXfmZf$GtRbfPnbe520WRmnjpAMf5MrIUa63kh7LBOsdutda90=', 'RESPONSABLE_COMPRAS', 'ACTIVO'),
+(18, 18, 'audit_diana', 'pbkdf2_sha256$1000000$nH6Tx0TCpsHttVvqpX0Obc$J/u0TJzOGjl/h7bMdII59XVufTIWJ3X8X03CpgPTDhs=', 'AUDITOR', 'ACTIVO'),
+(19, 19, 'audit_jorge', 'pbkdf2_sha256$1000000$tWV5Qh5DIPZgOl4FdfGj1S$zVzntY9emHERn5I3ndFkoMKyFyB7GJNwvmvalHsN4xA=', 'AUDITOR', 'ACTIVO'),
+(20, 20, 'inv_diego', 'pbkdf2_sha256$1000000$9kqvhGxpT2EnuLhSgEBNY1$0u75tGVfHyXRaRA8/rC7xDIMNrD6a9Lz8wcAt+Yx+bs=', 'RESPONSABLE_INVENTARIO', 'ACTIVO')
 ON CONFLICT (id_usuario) DO NOTHING;
 SELECT setval('identidad.usuarios_id_usuario_seq', GREATEST(COALESCE((SELECT MAX(id_usuario) FROM identidad.usuarios), 1), 20), true);
 

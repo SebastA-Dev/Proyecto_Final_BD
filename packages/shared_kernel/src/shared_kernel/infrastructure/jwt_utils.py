@@ -31,13 +31,19 @@ def _b64decode(data: str) -> bytes:
 def generate_jwt(
     payload: Dict[str, Any],
     secret_key: Optional[str] = None,
-    expires_in_hours: int = 24
+    expires_in_hours: int = 24,
+    expires_in_minutes: Optional[int] = None,
 ) -> str:
     """Genera un token JWT firmado con HMAC-SHA256."""
     resolved_secret = _resolve_secret(secret_key)
     header = {"alg": "HS256", "typ": "JWT"}
     now = datetime.now(timezone.utc)
-    exp = now + timedelta(hours=expires_in_hours)
+    delta = (
+        timedelta(minutes=expires_in_minutes)
+        if expires_in_minutes is not None
+        else timedelta(hours=expires_in_hours)
+    )
+    exp = now + delta
 
     full_payload = dict(payload)
     full_payload.setdefault("iat", int(now.timestamp()))

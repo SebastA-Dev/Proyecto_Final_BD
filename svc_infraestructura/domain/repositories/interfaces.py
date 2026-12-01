@@ -54,6 +54,10 @@ class AlmacenRepositoryInterface(ABC):
     def listar_por_sede(self, id_sede: int) -> List[Almacen]:
         pass
 
+    @abstractmethod
+    def listar(self) -> List[Almacen]:
+        pass
+
 
 class UbicacionRepositoryInterface(ABC):
     @abstractmethod

@@ -3,11 +3,21 @@ Pruebas de Contrato y Endpoints REST para svc_terceros (ITercerosAPI).
 """
 import pytest
 from rest_framework.test import APIClient
+from shared_kernel.infrastructure.jwt_utils import generate_jwt
 from svc_terceros.infrastructure.persistence.models import SegmentoClienteModel, ClienteModel
 
 @pytest.fixture
 def api_client():
-    return APIClient()
+    c = APIClient()
+    token = generate_jwt({
+        "user_id": 1,
+        "username": "admin_test",
+        "rol": "ADMINISTRADOR",
+        "sede_id": 1,
+        "tenant_id": "tenant-test",
+    })
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    return c
 
 @pytest.fixture
 def segmento_fixture(db):

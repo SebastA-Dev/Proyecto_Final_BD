@@ -3,6 +3,7 @@ Controladores REST (ViewSets) para Infraestructura y Sedes.
 """
 from rest_framework import status, viewsets
 from rest_framework.response import Response
+from shared_kernel.infrastructure.rbac import method_table_permission
 
 from ..serializers.infraestructura_serializers import (
     SedeSerializer, HorarioOperacionSerializer,
@@ -32,7 +33,7 @@ def _get_service() -> InfraestructuraApplicationService:
 
 class SedeViewSet(viewsets.ViewSet):
     """Endpoints de administración de Sedes."""
-    permission_classes = []
+    permission_classes = [method_table_permission("infraestructura", "sedes")]
 
     def list(self, request):
         repo = DjangoSedeRepository()
@@ -84,14 +85,14 @@ class SedeViewSet(viewsets.ViewSet):
 
 class HorarioOperacionViewSet(viewsets.ViewSet):
     """Endpoints de Horarios de Operación."""
-    permission_classes = []
+    permission_classes = [method_table_permission("infraestructura", "horarios_operacion_sede")]
 
     def list(self, request):
         sede_id = request.query_params.get("id_sede")
-        if not sede_id:
-            return Response({"error": "Parámetro 'id_sede' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        default_sede = int((getattr(request, "auth_claims", None) or {}).get("sede_id") or 1)
+        target_sede = int(sede_id) if sede_id else default_sede
         repo = DjangoHorarioRepository()
-        horarios = repo.listar_por_sede(int(sede_id))
+        horarios = repo.listar_por_sede(target_sede)
         data = [
             {
                 "id_horario": h.id_horario,
@@ -140,7 +141,7 @@ class HorarioOperacionViewSet(viewsets.ViewSet):
 
 class AlmacenViewSet(viewsets.ViewSet):
     """Endpoints de administración de Almacenes."""
-    permission_classes = []
+    permission_classes = [method_table_permission("infraestructura", "almacenes")]
 
     def list(self, request):
         sede_id = request.query_params.get("id_sede")
@@ -148,7 +149,7 @@ class AlmacenViewSet(viewsets.ViewSet):
         if sede_id:
             almacenes = repo.listar_por_sede(int(sede_id))
         else:
-            almacenes = [repo._to_entity(m) for m in repo.buscar_por_id.__self__ if hasattr(repo, '_to_entity')]
+            almacenes = repo.listar()
         data = [
             {
                 "id_almacen": a.id_almacen,
@@ -187,14 +188,13 @@ class AlmacenViewSet(viewsets.ViewSet):
 
 class UbicacionAlmacenViewSet(viewsets.ViewSet):
     """Endpoints de Slotting y Ubicaciones en Almacén."""
-    permission_classes = []
+    permission_classes = [method_table_permission("infraestructura", "ubicaciones_almacen")]
 
     def list(self, request):
         almacen_id = request.query_params.get("id_almacen")
-        if not almacen_id:
-            return Response({"error": "Parámetro 'id_almacen' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        target_almacen = int(almacen_id) if almacen_id else 1
         repo = DjangoUbicacionRepository()
-        ubicaciones = repo.listar_por_almacen(int(almacen_id))
+        ubicaciones = repo.listar_por_almacen(target_almacen)
         data = [
             {
                 "id_ubicacion": u.id_ubicacion,

@@ -3,11 +3,21 @@ Pruebas de Contrato y Endpoints REST para svc_infraestructura (IInfraestructuraA
 """
 import pytest
 from rest_framework.test import APIClient
+from shared_kernel.infrastructure.jwt_utils import generate_jwt
 from svc_infraestructura.infrastructure.persistence.models import SedeModel, AlmacenModel
 
 @pytest.fixture
 def api_client():
-    return APIClient()
+    c = APIClient()
+    token = generate_jwt({
+        "user_id": 1,
+        "username": "admin_test",
+        "rol": "ADMINISTRADOR",
+        "sede_id": 1,
+        "tenant_id": "tenant-test",
+    })
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    return c
 
 @pytest.fixture
 def sede_fixture(db):
@@ -81,3 +91,18 @@ def test_crear_almacen_y_slotting_via_api(api_client, sede_fixture):
     resp_ubi = api_client.post("/api/v1/ubicaciones/", ubicacion_payload, format="json")
     assert resp_ubi.status_code == 201
     assert resp_ubi.json()["codigo_pasillo_estante"] == "SEC-01-EST-04"
+
+
+@pytest.mark.django_db
+def test_listar_todos_almacenes_sin_id_sede(api_client, sede_fixture):
+    AlmacenModel.objects.create(
+        id_sede=sede_fixture,
+        nombre="Bodega Global Test",
+        tipo_almacen="PRINCIPAL",
+        area_metros_cuadrados="500.00",
+        estado="ACTIVO",
+    )
+    response = api_client.get("/api/v1/almacenes/")
+    assert response.status_code == 200
+    data = response.json()
+    assert any(a["nombre"] == "Bodega Global Test" for a in data)

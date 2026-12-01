@@ -10,5 +10,5 @@ urlpatterns = [
     path('ordenes/<str:pk>/', OrdenCompraViewSet.as_view({'get': 'retrieve'}), name='ordenes-detail'),
 
     # Recepciones
-    path('recepciones/', RecepcionCompraViewSet.as_view({'post': 'create'}), name='recepciones-create'),
+    path('recepciones/', RecepcionCompraViewSet.as_view({'get': 'list', 'post': 'create'}), name='recepciones-list'),
 ]

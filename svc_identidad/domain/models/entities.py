@@ -20,6 +20,7 @@ class RolUsuario(str, Enum):
     RESPONSABLE_COMPRAS = "RESPONSABLE_COMPRAS"
     VENDEDOR = "VENDEDOR"
     AUDITOR = "AUDITOR"
+    COORDINADOR_TRANSPORTE = "COORDINADOR_TRANSPORTE"
 
 class EstadoUsuario(str, Enum):
     ACTIVO = "ACTIVO"
@@ -124,3 +125,84 @@ class AuditoriaAcceso:
             raise ValueError("El objeto consultado no puede ser vacío.")
         if not isinstance(self.accion, AccionAuditoria):
             self.accion = AccionAuditoria(self.accion)
+
+
+def _as_utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+@dataclass
+class SesionUsuario:
+    """Sesión persistente asociada a un refresh token rotatorio."""
+    id_sesion: str
+    id_usuario: int
+    token_hash: str
+    tenant_id: str
+    user_agent: str
+    ip_origen: str
+    expira_en: datetime
+    creada_en: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    revocado_en: Optional[datetime] = None
+
+    def esta_vigente(self, now: Optional[datetime] = None) -> bool:
+        if self.revocado_en is not None:
+            return False
+        ref = _as_utc(now or datetime.now(timezone.utc))
+        return _as_utc(self.expira_en) > ref
+
+
+@dataclass
+class PasswordResetToken:
+    """Token temporal de un solo uso para restablecimiento de contraseña."""
+    id_token: str
+    id_usuario: int
+    token_hash: str
+    expira_en: datetime
+    creado_en: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    usado_en: Optional[datetime] = None
+
+    def esta_vigente(self, now: Optional[datetime] = None) -> bool:
+        if self.usado_en is not None:
+            return False
+        ref = _as_utc(now or datetime.now(timezone.utc))
+        return _as_utc(self.expira_en) > ref
+
+
+@dataclass
+class RolEsquemaRegla:
+    """Nivel de acceso de un rol sobre un esquema completo."""
+    esquema: str
+    nivel_acceso: str = "NINGUNO"  # NINGUNO | LECTURA | LECTURA_ESCRITURA | TOTAL
+
+
+@dataclass
+class RolTablaRegla:
+    """Permisos granulares de un rol sobre una tabla específica."""
+    esquema: str
+    tabla: str
+    puede_select: bool = False
+    puede_insert: bool = False
+    puede_update: bool = False
+    puede_delete: bool = False
+
+
+@dataclass
+class Rol:
+    """Entidad Rol RBAC administrable con reglas por esquema y tabla."""
+    id_rol: Optional[int]
+    codigo: str
+    nombre: str
+    descripcion: str = ""
+    es_sistema: bool = False
+    estado: str = "ACTIVO"
+    esquemas: dict[str, str] = field(default_factory=dict)
+    tablas: list[RolTablaRegla] = field(default_factory=list)
+
+    def __post_init__(self):
+        if not self.codigo or not self.codigo.strip():
+            raise ValueError("El código del rol es obligatorio.")
+        if not self.nombre or not self.nombre.strip():
+            raise ValueError("El nombre del rol es obligatorio.")
+        self.codigo = self.codigo.strip().upper()

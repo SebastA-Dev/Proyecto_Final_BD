@@ -125,6 +125,10 @@ class DjangoPagoRepository(PagoRepositoryInterface):
         except (PagoModel.DoesNotExist, ValueError):
             return None
 
+    def listar(self, limit: int = 200) -> List[Pago]:
+        models = PagoModel.objects.all().order_by('-fecha_pago')[:limit]
+        return [self._to_entity(m) for m in models]
+
     def listar_por_pedido(self, id_pedido: str) -> List[Pago]:
         try:
             models = PagoModel.objects.filter(pedido_id=uuid.UUID(id_pedido))
@@ -177,6 +181,12 @@ class DjangoDevolucionRepository(DevolucionRepositoryInterface):
             return self._to_entity(m)
         except (DevolucionModel.DoesNotExist, ValueError):
             return None
+
+    def listar(self, id_sede: Optional[int] = None, limit: int = 200) -> List[Devolucion]:
+        qs = DevolucionModel.objects.prefetch_related('detalles').all()
+        if id_sede is not None:
+            qs = qs.filter(id_sede=id_sede)
+        return [self._to_entity(m) for m in qs.order_by('-fecha_solicitud')[:limit]]
 
     def listar_motivos(self) -> List[MotivoDevolucion]:
         return [

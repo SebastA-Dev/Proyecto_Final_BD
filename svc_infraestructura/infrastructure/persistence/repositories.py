@@ -147,6 +147,9 @@ class DjangoAlmacenRepository(AlmacenRepositoryInterface):
     def listar_por_sede(self, id_sede: int) -> List[Almacen]:
         return [self._to_entity(m) for m in AlmacenModel.objects.filter(id_sede_id=id_sede)]
 
+    def listar(self) -> List[Almacen]:
+        return [self._to_entity(m) for m in AlmacenModel.objects.all()]
+
 
 class DjangoUbicacionRepository(UbicacionRepositoryInterface):
     def _to_entity(self, model: UbicacionAlmacenModel) -> UbicacionAlmacen:

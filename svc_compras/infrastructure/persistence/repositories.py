@@ -141,6 +141,12 @@ class DjangoRecepcionCompraRepository(RecepcionCompraRepositoryInterface):
         except (RecepcionCompraModel.DoesNotExist, ValueError):
             return None
 
+    def listar(self, id_orden_compra: Optional[str] = None, limit: int = 200) -> List[RecepcionCompra]:
+        qs = RecepcionCompraModel.objects.prefetch_related('detalles').all()
+        if id_orden_compra:
+            return self.listar_por_orden(id_orden_compra)
+        return [self._to_entity(m) for m in qs.order_by('-fecha_recepcion')[:limit]]
+
     def listar_por_orden(self, id_orden_compra: str) -> List[RecepcionCompra]:
         try:
             oc_uuid = uuid.UUID(id_orden_compra)

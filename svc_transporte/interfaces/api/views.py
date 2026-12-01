@@ -3,6 +3,7 @@ Controladores REST (ViewSets) para Logística y Transporte (ITransporteAPI).
 """
 from rest_framework import status, viewsets
 from rest_framework.response import Response
+from shared_kernel.infrastructure.rbac import method_table_permission
 
 from ..serializers.transporte_serializers import (
     EmpresaTransporteSerializer, VehiculoSerializer,
@@ -33,7 +34,7 @@ def _get_service() -> TransporteApplicationService:
 
 
 class EmpresaTransporteViewSet(viewsets.ViewSet):
-    permission_classes = []
+    permission_classes = [method_table_permission("transporte", "empresas_transporte")]
 
     def list(self, request):
         repo = DjangoEmpresaTransporteRepository()
@@ -77,14 +78,16 @@ class EmpresaTransporteViewSet(viewsets.ViewSet):
 
 
 class VehiculoViewSet(viewsets.ViewSet):
-    permission_classes = []
+    permission_classes = [method_table_permission("transporte", "vehiculos")]
 
     def list(self, request):
         transp_id = request.query_params.get("id_transportadora")
-        if not transp_id:
-            return Response({"error": "Parámetro 'id_transportadora' requerido."}, status=status.HTTP_400_BAD_REQUEST)
         repo = DjangoVehiculoRepository()
-        vehiculos = repo.listar_por_transportadora(int(transp_id))
+        vehiculos = (
+            repo.listar_por_transportadora(int(transp_id))
+            if transp_id
+            else repo.listar()
+        )
         data = [
             {
                 "id_vehiculo": v.id_vehiculo,
@@ -129,14 +132,16 @@ class VehiculoViewSet(viewsets.ViewSet):
 
 
 class ConductorViewSet(viewsets.ViewSet):
-    permission_classes = []
+    permission_classes = [method_table_permission("transporte", "conductores")]
 
     def list(self, request):
         transp_id = request.query_params.get("id_transportadora")
-        if not transp_id:
-            return Response({"error": "Parámetro 'id_transportadora' requerido."}, status=status.HTTP_400_BAD_REQUEST)
         repo = DjangoConductorRepository()
-        conductores = repo.listar_por_transportadora(int(transp_id))
+        conductores = (
+            repo.listar_por_transportadora(int(transp_id))
+            if transp_id
+            else repo.listar()
+        )
         data = [
             {
                 "id_conductor": c.id_conductor,
@@ -179,7 +184,7 @@ class ConductorViewSet(viewsets.ViewSet):
 
 class DespachoViewSet(viewsets.ViewSet):
     """Endpoints de Programación y Trazabilidad de Despachos."""
-    permission_classes = []
+    permission_classes = [method_table_permission("transporte", "despachos_transporte")]
 
     def list(self, request):
         repo = DjangoDespachoRepository()

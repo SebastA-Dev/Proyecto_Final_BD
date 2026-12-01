@@ -4,13 +4,23 @@ Pruebas de Contrato y Endpoints REST para svc_transporte (ITransporteAPI).
 from datetime import datetime, timezone
 import pytest
 from rest_framework.test import APIClient
+from shared_kernel.infrastructure.jwt_utils import generate_jwt
 from svc_transporte.infrastructure.persistence.models import (
     EmpresaTransporteModel, VehiculoModel, ConductorModel
 )
 
 @pytest.fixture
 def api_client():
-    return APIClient()
+    c = APIClient()
+    token = generate_jwt({
+        "user_id": 1,
+        "username": "admin_test",
+        "rol": "ADMINISTRADOR",
+        "sede_id": 1,
+        "tenant_id": "tenant-test",
+    })
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    return c
 
 @pytest.fixture
 def transporte_fixtures(db):
@@ -96,3 +106,44 @@ def test_consultar_despacho_por_guia(api_client, transporte_fixtures):
     data = response.json()
     assert data["numero_guia"] == "GUIA-BUSQUEDA-01"
     assert data["tipo_operacion"] == "TRANSFERENCIA_SEDE"
+
+
+@pytest.mark.django_db
+def test_rbac_coordinador_transporte_y_vendedor():
+    coord = APIClient()
+    coord.credentials(
+        HTTP_AUTHORIZATION="Bearer "
+        + generate_jwt({"user_id": 20, "username": "coord_t", "rol": "COORDINADOR_TRANSPORTE", "sede_id": 5})
+    )
+    res_create = coord.post(
+        "/api/v1/empresas/",
+        {
+            "identificacion": "NIT-777111",
+            "razon_social": "Flota CEDI",
+            "telefono": "6011234567",
+            "correo": "flota@cedi.co",
+            "es_flota_propia": True,
+        },
+        format="json",
+    )
+    assert res_create.status_code == 201
+
+    vendedor = APIClient()
+    vendedor.credentials(
+        HTTP_AUTHORIZATION="Bearer "
+        + generate_jwt({"user_id": 3, "username": "vend_t", "rol": "VENDEDOR", "sede_id": 1})
+    )
+    assert vendedor.get("/api/v1/despachos/").status_code == 200
+    assert (
+        vendedor.post(
+            "/api/v1/empresas/",
+            {
+                "identificacion": "NIT-888111",
+                "razon_social": "No Permitida",
+                "telefono": "6019999999",
+                "correo": "no@permitida.co",
+            },
+            format="json",
+        ).status_code
+        == 403
+    )

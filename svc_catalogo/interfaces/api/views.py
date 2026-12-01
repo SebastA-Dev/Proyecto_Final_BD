@@ -3,6 +3,7 @@ Controladores REST (ViewSets) para Catálogo de Productos.
 """
 from rest_framework import status, viewsets
 from rest_framework.response import Response
+from shared_kernel.infrastructure.rbac import method_table_permission
 
 from ..serializers.catalogo_serializers import (
     PaisSerializer, CategoriaSerializer, ProductoSerializer
@@ -29,7 +30,7 @@ def _get_service() -> CatalogoApplicationService:
 
 class PaisViewSet(viewsets.ViewSet):
     """Endpoints de Países y Monedas ISO."""
-    permission_classes = []
+    permission_classes = [method_table_permission("catalogo", "paises")]
 
     def list(self, request):
         repo = DjangoPaisRepository()
@@ -64,7 +65,7 @@ class PaisViewSet(viewsets.ViewSet):
 
 class CategoriaViewSet(viewsets.ViewSet):
     """Endpoints de Categorías de Catálogo."""
-    permission_classes = []
+    permission_classes = [method_table_permission("catalogo", "categorias")]
 
     def list(self, request):
         repo = DjangoCategoriaRepository()
@@ -98,7 +99,7 @@ class CategoriaViewSet(viewsets.ViewSet):
 
 class ProductoViewSet(viewsets.ViewSet):
     """Endpoints de Productos (Nacionales e Importados con Arancel)."""
-    permission_classes = []
+    permission_classes = [method_table_permission("catalogo", "productos")]
 
     def list(self, request):
         repo = DjangoProductoRepository()

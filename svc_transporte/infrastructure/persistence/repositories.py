@@ -107,6 +107,9 @@ class DjangoVehiculoRepository(VehiculoRepositoryInterface):
         except VehiculoModel.DoesNotExist:
             return None
 
+    def listar(self) -> List[Vehiculo]:
+        return [self._to_entity(m) for m in VehiculoModel.objects.all()]
+
     def listar_por_transportadora(self, id_transportadora: int) -> List[Vehiculo]:
         return [self._to_entity(m) for m in VehiculoModel.objects.filter(id_transportadora_id=id_transportadora)]
 
@@ -155,6 +158,9 @@ class DjangoConductorRepository(ConductorRepositoryInterface):
             return self._to_entity(ConductorModel.objects.get(num_documento=num_documento))
         except ConductorModel.DoesNotExist:
             return None
+
+    def listar(self) -> List[Conductor]:
+        return [self._to_entity(m) for m in ConductorModel.objects.all()]
 
     def listar_por_transportadora(self, id_transportadora: int) -> List[Conductor]:
         return [self._to_entity(m) for m in ConductorModel.objects.filter(id_transportadora_id=id_transportadora)]

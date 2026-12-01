@@ -1,0 +1,44 @@
+================================================================================
+CREDENCIALES DE USUARIOS CORPORATIVOS (SEED INICIAL - DISTRICORE SAAS)
+Portal: http://localhost:8080/login | Tenant por defecto: default-tenant
+Nota: En el modelo, los clientes comerciales (terceros.clientes) no tienen cuenta
+de acceso al portal; las cuentas de login corresponden a los 20 usuarios/empleados.
+================================================================================
+
+1. ADMINISTRADOR
+----------------
+- Usuario: admin_carlos   | Clave: pass1   | Sede #1 | Carlos Mario Gómez Ortiz (cgomez@empresa.com.co)
+- Usuario: admin_roberto  | Clave: pass16  | Sede #5 | Roberto Carlos Mendoza Pardo (rmendoza@empresa.com.co)
+
+2. GERENCIA (Solo lectura analítica y reportes)
+-----------------------------------------------
+- Usuario: ger_ricardo    | Clave: pass6   | Sede #2 | Ricardo Silva Ortiz (rsilva@empresa.com.co)
+- Usuario: ger_gustavo    | Clave: pass9   | Sede #3 | Gustavo Adolfo Blanco Meza (gblanco@empresa.com.co)
+- Usuario: ger_alejandro  | Clave: pass12  | Sede #4 | Alejandro Zuluaga Mesa (azuluaga@empresa.com.co)
+
+3. AUDITOR (Solo lectura de supervisión e identidad/auditoría)
+--------------------------------------------------------------
+- Usuario: audit_diana    | Clave: pass18  | Sede #5 | Diana Marcela Cárdenas Gil (dcardenas@empresa.com.co)
+- Usuario: audit_jorge    | Clave: pass19  | Sede #5 | Jorge Eliecer Ospina Cruz (jospina@empresa.com.co)
+
+4. VENDEDOR (Ventas, pagos, devoluciones, clientes y consulta de catálogo/stock)
+--------------------------------------------------------------------------------
+- Usuario: vend_felipe    | Clave: pass3   | Sede #1 | Felipe Andrés Torres Peña (ftorres@empresa.com.co)
+- Usuario: vend_laura     | Clave: pass4   | Sede #1 | Laura Daniela Rojas Silva (lrojas@empresa.com.co)
+- Usuario: vend_camilo    | Clave: pass8   | Sede #2 | Camilo Ernesto Peña Vidal (cpena@empresa.com.co)
+- Usuario: vend_sandra    | Clave: pass11  | Sede #3 | Sandra Milena Castro Ruiz (scastro@empresa.com.co)
+- Usuario: vend_mateo     | Clave: pass14  | Sede #4 | Mateo David Londoño Vélez (mlondono@empresa.com.co)
+- Usuario: vend_valentina | Clave: pass15  | Sede #4 | Valentina Ríos Henao (vrios@empresa.com.co)
+
+5. RESPONSABLE_INVENTARIO (Inventarios, transferencias y ajustes)
+-----------------------------------------------------------------
+- Usuario: inv_andrea     | Clave: pass2   | Sede #1 | Andrea Carolina Restrepo Mesa (arestrepo@empresa.com.co)
+- Usuario: inv_marcela    | Clave: pass7   | Sede #2 | Marcela Patricia Duque Castro (mduque@empresa.com.co)
+- Usuario: inv_tatiana    | Clave: pass10  | Sede #3 | Tatiana Paola Morales Soto (tmorales@empresa.com.co)
+- Usuario: inv_paula      | Clave: pass13  | Sede #4 | Paula Andrea Echeverri Hoyos (pecheverri@empresa.com.co)
+- Usuario: inv_diego      | Clave: pass20  | Sede #5 | Diego Fernando Marín Lozano (dmarin@empresa.com.co)
+
+6. RESPONSABLE_COMPRAS (Órdenes de compra, recepciones y proveedores)
+---------------------------------------------------------------------
+- Usuario: comp_juan      | Clave: pass5   | Sede #1 | Juan Pablo Vargas Niño (jvargas@empresa.com.co)
+- Usuario: comp_oscar     | Clave: pass17  | Sede #5 | Oscar Javier Benítez Leal (obenitez@empresa.com.co)

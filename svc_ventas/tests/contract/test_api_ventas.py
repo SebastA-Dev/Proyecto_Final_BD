@@ -4,6 +4,7 @@ Pruebas de Contrato y Endpoints REST para svc_ventas.
 import uuid
 import pytest
 from rest_framework.test import APIClient
+from shared_kernel.infrastructure.jwt_utils import generate_jwt
 
 from svc_ventas.infrastructure.persistence.models import MotivoDevolucionModel
 
@@ -12,7 +13,16 @@ pytestmark = [pytest.mark.django_db, pytest.mark.urls('svc_ventas.config.urls')]
 
 @pytest.fixture
 def client():
-    return APIClient()
+    c = APIClient()
+    token = generate_jwt({
+        "user_id": 1,
+        "username": "admin_test",
+        "rol": "ADMINISTRADOR",
+        "sede_id": 1,
+        "tenant_id": "tenant-test",
+    })
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    return c
 
 
 def test_crear_pedido_venta_api(client):
@@ -169,3 +179,20 @@ def test_registrar_devolucion_api(client):
     res_dev = client.post('/api/v1/devoluciones/', payload_dev, format='json')
     assert res_dev.status_code == 201
     assert res_dev.json()["estado"] == "SOLICITADA"
+
+    # Verificar que GET sin parámetros en devoluciones y pagos retorna 200
+    assert client.get('/api/v1/devoluciones/').status_code == 200
+    assert len(client.get('/api/v1/devoluciones/').json()) >= 1
+    assert client.get('/api/v1/pagos/').status_code == 200
+
+
+def test_rbac_gerencia_no_accede_a_ventas_y_anonimo_401():
+    anon = APIClient()
+    assert anon.get('/api/v1/pedidos/').status_code == 401
+
+    gerencia = APIClient()
+    gerencia.credentials(
+        HTTP_AUTHORIZATION="Bearer "
+        + generate_jwt({"user_id": 6, "username": "ger_ricardo", "rol": "GERENCIA", "sede_id": 2})
+    )
+    assert gerencia.get('/api/v1/pedidos/').status_code == 403

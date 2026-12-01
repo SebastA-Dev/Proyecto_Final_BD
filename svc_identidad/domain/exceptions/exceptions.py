@@ -23,3 +23,12 @@ class EmpleadoInactivoException(DominioIdentidadException):
 
 class ViolacionUnicidadException(DominioIdentidadException):
     pass
+
+class SesionInvalidaException(DominioIdentidadException):
+    pass
+
+class TokenResetInvalidoException(DominioIdentidadException):
+    pass
+
+class OperacionNoPermitidaException(DominioIdentidadException):
+    pass

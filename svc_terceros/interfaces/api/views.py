@@ -3,6 +3,7 @@ Controladores REST (ViewSets) para Gestión de Terceros (ITercerosAPI).
 """
 from rest_framework import status, viewsets
 from rest_framework.response import Response
+from shared_kernel.infrastructure.rbac import method_table_permission
 
 from ..serializers.terceros_serializers import (
     ProveedorSerializer, ProductoProveedorSerializer,
@@ -35,7 +36,7 @@ def _get_service() -> TercerosApplicationService:
 
 class ProveedorViewSet(viewsets.ViewSet):
     """Endpoints de administración de Proveedores."""
-    permission_classes = []
+    permission_classes = [method_table_permission("terceros", "proveedores")]
 
     def list(self, request):
         repo = DjangoProveedorRepository()
@@ -82,14 +83,13 @@ class ProveedorViewSet(viewsets.ViewSet):
 
 class ProductoProveedorViewSet(viewsets.ViewSet):
     """Endpoints de Catálogo Cruzado Producto-Proveedor."""
-    permission_classes = []
+    permission_classes = [method_table_permission("terceros", "producto_proveedor")]
 
     def list(self, request):
         prov_id = request.query_params.get("id_proveedor")
-        if not prov_id:
-            return Response({"error": "Parámetro 'id_proveedor' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        target_prov = int(prov_id) if prov_id else 1
         repo = DjangoProductoProveedorRepository()
-        items = repo.listar_por_proveedor(int(prov_id))
+        items = repo.listar_por_proveedor(target_prov)
         data = [
             {
                 "id_producto": i.id_producto,
@@ -131,7 +131,7 @@ class ProductoProveedorViewSet(viewsets.ViewSet):
 
 class SegmentoClienteViewSet(viewsets.ViewSet):
     """Endpoints de Segmentos de Clientes."""
-    permission_classes = []
+    permission_classes = [method_table_permission("terceros", "segmentos_cliente")]
 
     def list(self, request):
         repo = DjangoSegmentoClienteRepository()
@@ -174,7 +174,7 @@ class SegmentoClienteViewSet(viewsets.ViewSet):
 
 class ClienteViewSet(viewsets.ViewSet):
     """Endpoints de Clientes (Nacionales e Internacionales)."""
-    permission_classes = []
+    permission_classes = [method_table_permission("terceros", "clientes")]
 
     def list(self, request):
         repo = DjangoClienteRepository()
@@ -289,14 +289,13 @@ class ClienteViewSet(viewsets.ViewSet):
 
 class DireccionClienteViewSet(viewsets.ViewSet):
     """Endpoints de libreta de direcciones inmutable (UUIDv7)."""
-    permission_classes = []
+    permission_classes = [method_table_permission("terceros", "direcciones_cliente")]
 
     def list(self, request):
         cli_id = request.query_params.get("id_cliente")
-        if not cli_id:
-            return Response({"error": "Parámetro 'id_cliente' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        target_cli = int(cli_id) if cli_id else 1
         repo = DjangoDireccionClienteRepository()
-        direcciones = repo.listar_por_cliente(int(cli_id))
+        direcciones = repo.listar_por_cliente(target_cli)
         data = [
             {
                 "id_direccion": d.id_direccion,

@@ -129,6 +129,6 @@ class DjangoReportesRepository(ReportesRepositoryInterface):
             for m in qs
         ]
 
-    def obtener_alertas_stock_minimo(self) -> List[ConsolidadoInventario]:
-        items = self.obtener_inventarios_consolidados()
+    def obtener_alertas_stock_minimo(self, id_sede: Optional[int] = None) -> List[ConsolidadoInventario]:
+        items = self.obtener_inventarios_consolidados(id_sede=id_sede)
         return [i for i in items if i.esta_bajo_stock_minimo()]

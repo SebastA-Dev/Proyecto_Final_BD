@@ -16,5 +16,5 @@ class ReportesRepositoryInterface(ABC):
         pass
 
     @abstractmethod
-    def obtener_alertas_stock_minimo(self) -> List[ConsolidadoInventario]:
+    def obtener_alertas_stock_minimo(self, id_sede: Optional[int] = None) -> List[ConsolidadoInventario]:
         pass

@@ -21,3 +21,18 @@ htmlcov/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Node.js / TypeScript / Vite (artefactos descargables o compilados)
+node_modules/
+frontend/dist/
+dist/
+build/
+.vite/
+*.tsbuildinfo
+coverage/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Linter / herramientas locales
+.ruff_cache/

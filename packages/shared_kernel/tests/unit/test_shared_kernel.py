@@ -87,3 +87,94 @@ def test_in_memory_event_publisher():
     publisher.publish("orders.fifo", {"order_id": 1}, message_group_id="group-1", deduplication_id="dedup-1")
     assert len(publisher.published_events) == 1
     assert publisher.published_events[0]["topic"] == "orders.fifo"
+
+
+def test_shared_jwt_authentication():
+    from django.test import RequestFactory
+    from rest_framework.exceptions import AuthenticationFailed
+    from shared_kernel.infrastructure.drf_auth import SharedJWTAuthentication
+
+    factory = RequestFactory()
+    auth = SharedJWTAuthentication()
+    assert auth.authenticate_header(factory.get("/")) == 'Bearer realm="api"'
+
+    req_no_auth = factory.get("/")
+    assert auth.authenticate(req_no_auth) is None
+
+    token = generate_jwt({
+        "user_id": 7,
+        "username": "admin_carlos",
+        "rol": "ADMINISTRADOR",
+        "sede_id": 1,
+        "tenant_id": "tenant-test",
+    })
+    req_valid = factory.get("/", HTTP_AUTHORIZATION=f"Bearer {token}")
+    result = auth.authenticate(req_valid)
+    assert result is not None
+    principal, raw_token = result
+    assert raw_token == token
+    assert principal.is_authenticated is True
+    assert principal.rol == "ADMINISTRADOR"
+    assert req_valid.auth_claims["username"] == "admin_carlos"
+
+    req_invalid = factory.get("/", HTTP_AUTHORIZATION="Bearer invalid.token.value")
+    with pytest.raises(AuthenticationFailed):
+        auth.authenticate(req_invalid)
+
+
+def test_simple_cors_middleware(settings):
+    from django.http import HttpResponse
+    from django.test import RequestFactory
+    from shared_kernel.infrastructure.django_middleware import SimpleCorsMiddleware
+
+    settings.CORS_ALLOWED_ORIGINS = ["http://localhost:5173"]
+    factory = RequestFactory()
+    middleware = SimpleCorsMiddleware(lambda req: HttpResponse("ok"))
+
+    preflight = factory.options(
+        "/",
+        HTTP_ORIGIN="http://localhost:5173",
+        HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST",
+    )
+    resp_preflight = middleware(preflight)
+    assert resp_preflight.status_code == 204
+    assert resp_preflight["Access-Control-Allow-Origin"] == "http://localhost:5173"
+    assert resp_preflight["Access-Control-Allow-Credentials"] == "true"
+
+    blocked_req = factory.get("/", HTTP_ORIGIN="http://evil.example.com")
+    resp_blocked = middleware(blocked_req)
+    assert "Access-Control-Allow-Origin" not in resp_blocked
+
+
+def test_rbac_default_role_permissions_doc_tex():
+    from shared_kernel.infrastructure.rbac import (
+        DEFAULT_ROLE_SCHEMAS,
+        SCHEMAS_CATALOG,
+        can_access,
+    )
+
+    assert len(DEFAULT_ROLE_SCHEMAS) == 7
+    assert "COORDINADOR_TRANSPORTE" in DEFAULT_ROLE_SCHEMAS
+
+    # GERENCIA solo lee reportes, catalogo e infraestructura
+    ger_claims = {"rol": "GERENCIA"}
+    assert can_access(ger_claims, "reportes", "vw_ventas", "SELECT") is True
+    assert can_access(ger_claims, "ventas", "pedidos_venta", "SELECT") is False
+    assert can_access(ger_claims, "identidad", "usuarios", "SELECT") is False
+
+    # AUDITOR lee los 8 esquemas transaccionales pero NO reportes y sin escritura
+    aud_claims = {"rol": "AUDITOR"}
+    assert can_access(aud_claims, "identidad", "auditoria_accesos", "SELECT") is True
+    assert can_access(aud_claims, "ventas", "pedidos_venta", "SELECT") is True
+    assert can_access(aud_claims, "reportes", "vw_ventas", "SELECT") is False
+    assert can_access(aud_claims, "ventas", "pedidos_venta", "INSERT") is False
+
+    # RESPONSABLE_INVENTARIO solo escribe ubicaciones_almacen en infraestructura
+    inv_claims = {"rol": "RESPONSABLE_INVENTARIO"}
+    assert can_access(inv_claims, "infraestructura", "ubicaciones_almacen", "INSERT") is True
+    assert can_access(inv_claims, "infraestructura", "sedes", "INSERT") is False
+
+    # ADMINISTRADOR tiene acceso total sobre todos los esquemas
+    admin_claims = {"rol": "ADMINISTRADOR"}
+    for esq in SCHEMAS_CATALOG:
+        assert can_access(admin_claims, esq, None, "DELETE") is True

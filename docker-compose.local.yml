@@ -1,4 +1,43 @@
 services:
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: local-gateway
+    restart: unless-stopped
+    ports:
+      - "${PORT_GATEWAY:-8080}:80"
+    volumes:
+      - ./nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - redis
+      - frontend
+      - infraestructura
+      - catalogo
+      - terceros
+      - transporte
+      - compras
+      - inventarios
+      - ventas
+      - identidad
+      - reportes
+    networks:
+      - red-microservicios
+
+  redis:
+    image: redis:7-alpine
+    container_name: local-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - red-microservicios
+
+  frontend:
+    build: ./frontend
+    container_name: local-frontend
+    restart: unless-stopped
+    networks:
+      - red-microservicios
+
   infraestructura:
     build:
       context: .
@@ -13,6 +52,9 @@ services:
       - PORT=${PORT_INFRAESTRUCTURA:-8001}
       - SCHEMA_NAME=infraestructura
       - DATABASE_URL=${INFRAESTRUCTURA_DB_URL}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     networks:
       - red-microservicios
 
@@ -30,6 +72,9 @@ services:
       - PORT=${PORT_CATALOGO:-8002}
       - SCHEMA_NAME=catalogo
       - DATABASE_URL=${CATALOGO_DB_URL}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     networks:
       - red-microservicios
 
@@ -48,6 +93,9 @@ services:
       - SCHEMA_NAME=terceros
       - DATABASE_URL=${TERCEROS_DB_URL}
       - CATALOGO_SERVICE_URL=http://catalogo:${PORT_CATALOGO:-8002}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     networks:
       - red-microservicios
 
@@ -65,6 +113,9 @@ services:
       - PORT=${PORT_TRANSPORTE:-8004}
       - SCHEMA_NAME=transporte
       - DATABASE_URL=${TRANSPORTE_DB_URL}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     networks:
       - red-microservicios
 
@@ -85,6 +136,9 @@ services:
       - INVENTARIOS_SERVICE_URL=http://inventarios:${PORT_INVENTARIOS:-8006}
       - TRANSPORTE_SERVICE_URL=http://transporte:${PORT_TRANSPORTE:-8004}
       - TERCEROS_SERVICE_URL=http://terceros:${PORT_TERCEROS:-8003}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     networks:
       - red-microservicios
 
@@ -104,6 +158,9 @@ services:
       - DATABASE_URL=${INVENTARIOS_DB_URL}
       - TRANSPORTE_SERVICE_URL=http://transporte:${PORT_TRANSPORTE:-8004}
       - INFRAESTRUCTURA_SERVICE_URL=http://infraestructura:${PORT_INFRAESTRUCTURA:-8001}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     networks:
       - red-microservicios
 
@@ -124,6 +181,9 @@ services:
       - INVENTARIOS_SERVICE_URL=http://inventarios:${PORT_INVENTARIOS:-8006}
       - TRANSPORTE_SERVICE_URL=http://transporte:${PORT_TRANSPORTE:-8004}
       - TERCEROS_SERVICE_URL=http://terceros:${PORT_TERCEROS:-8003}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     networks:
       - red-microservicios
 
@@ -142,6 +202,9 @@ services:
       - SCHEMA_NAME=identidad
       - DATABASE_URL=${IDENTIDAD_DB_URL}
       - INFRAESTRUCTURA_SERVICE_URL=http://infraestructura:${PORT_INFRAESTRUCTURA:-8001}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     networks:
       - red-microservicios
 
@@ -158,7 +221,7 @@ services:
     environment:
       - PORT=${PORT_REPORTES:-8009}
       - SCHEMA_NAME=reportes
-      - DATABASE_URL=${REPORTES_DB_URL}
+      - DATABASE_URL=${REPORTES_DB_URL:-${INFRAESTRUCTURA_DB_URL}}
       - INFRAESTRUCTURA_DB_URL=${INFRAESTRUCTURA_DB_URL}
       - CATALOGO_DB_URL=${CATALOGO_DB_URL}
       - TERCEROS_DB_URL=${TERCEROS_DB_URL}
@@ -167,6 +230,29 @@ services:
       - INVENTARIOS_DB_URL=${INVENTARIOS_DB_URL}
       - VENTAS_DB_URL=${VENTAS_DB_URL}
       - IDENTIDAD_DB_URL=${IDENTIDAD_DB_URL}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
+      - CORS_ALLOWED_ORIGINS=${CORS_ALLOWED_ORIGINS:-}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+    networks:
+      - red-microservicios
+
+  reportes-subscriber:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: svc_reportes
+    container_name: local-reportes-subscriber
+    restart: unless-stopped
+    command: python svc_reportes/manage.py run_reportes_subscriber
+    depends_on:
+      - redis
+      - reportes
+    environment:
+      - SCHEMA_NAME=reportes
+      - DATABASE_URL=${REPORTES_DB_URL:-${INFRAESTRUCTURA_DB_URL}}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
+      - JWT_SECRET_KEY=${JWT_SECRET_KEY:-saas-distribucion-secret-key-2026-very-secure}
     networks:
       - red-microservicios
 

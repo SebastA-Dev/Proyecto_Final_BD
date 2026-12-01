@@ -4,6 +4,7 @@ Controladores REST (ViewSets y APIViews) para Inventarios y Transferencias (IInv
 from rest_framework import status, viewsets
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from shared_kernel.infrastructure.rbac import method_table_permission, require_table_access
 
 from ..serializers.inventarios_serializers import (
     ItemInventarioSerializer, ReservarStockSerializer,
@@ -32,7 +33,7 @@ def _get_service() -> InventariosApplicationService:
 
 class InventarioViewSet(viewsets.ViewSet):
     """Endpoints de Consulta e Inicialización de Stock."""
-    permission_classes = []
+    permission_classes = [method_table_permission("inventarios", "inventarios")]
 
     def list(self, request):
         repo = DjangoInventarioRepository()
@@ -41,10 +42,10 @@ class InventarioViewSet(viewsets.ViewSet):
 
         if alm_id:
             items = repo.listar_por_almacen(int(alm_id))
-        elif sede_id:
-            items = repo.listar_por_sede(int(sede_id))
         else:
-            return Response({"error": "Parámetro 'id_sede' o 'id_almacen' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+            default_sede = int((getattr(request, "auth_claims", None) or {}).get("sede_id") or 1)
+            target_sede = int(sede_id) if sede_id else default_sede
+            items = repo.listar_por_sede(target_sede)
 
         data = [
             {
@@ -95,7 +96,7 @@ class InventarioViewSet(viewsets.ViewSet):
 
 class ReservarStockAPIView(APIView):
     """POST /api/v1/inventarios/reservar/ - Paso Saga Ventas -> Reserva Stock."""
-    permission_classes = []
+    permission_classes = [require_table_access("inventarios", "inventarios", "UPDATE")]
 
     def post(self, request):
         serializer = ReservarStockSerializer(data=request.data)
@@ -128,7 +129,7 @@ class ReservarStockAPIView(APIView):
 
 class LiberarStockAPIView(APIView):
     """POST /api/v1/inventarios/liberar/ - Rollback Saga Compensación."""
-    permission_classes = []
+    permission_classes = [require_table_access("inventarios", "inventarios", "UPDATE")]
 
     def post(self, request):
         serializer = LiberarStockSerializer(data=request.data)
@@ -159,7 +160,7 @@ class LiberarStockAPIView(APIView):
 
 class TransferenciaViewSet(viewsets.ViewSet):
     """Endpoints de Transferencias entre Bodegas."""
-    permission_classes = []
+    permission_classes = [method_table_permission("inventarios", "transferencias")]
 
     def list(self, request):
         repo = DjangoTransferenciaRepository()
@@ -213,14 +214,14 @@ class TransferenciaViewSet(viewsets.ViewSet):
 
 class AjusteViewSet(viewsets.ViewSet):
     """Endpoints de Ajustes de Inventario Autorizados."""
-    permission_classes = []
+    permission_classes = [method_table_permission("inventarios", "ajustes_inventario")]
 
     def list(self, request):
         sede_id = request.query_params.get("id_sede")
-        if not sede_id:
-            return Response({"error": "Parámetro 'id_sede' requerido."}, status=status.HTTP_400_BAD_REQUEST)
+        default_sede = int((getattr(request, "auth_claims", None) or {}).get("sede_id") or 1)
+        target_sede = int(sede_id) if sede_id else default_sede
         repo = DjangoAjusteRepository()
-        ajustes = repo.listar_por_sede(int(sede_id))
+        ajustes = repo.listar_por_sede(target_sede)
         data = [
             {
                 "id_ajuste": a.id_ajuste,

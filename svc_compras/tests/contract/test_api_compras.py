@@ -5,13 +5,23 @@ from datetime import date, timedelta
 import uuid
 import pytest
 from rest_framework.test import APIClient
+from shared_kernel.infrastructure.jwt_utils import generate_jwt
 
 pytestmark = [pytest.mark.django_db, pytest.mark.urls('svc_compras.config.urls')]
 
 
 @pytest.fixture
 def client():
-    return APIClient()
+    c = APIClient()
+    token = generate_jwt({
+        "user_id": 1,
+        "username": "admin_test",
+        "rol": "ADMINISTRADOR",
+        "sede_id": 1,
+        "tenant_id": "tenant-test",
+    })
+    c.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    return c
 
 
 def test_emitir_orden_compra_api(client):
@@ -117,6 +127,11 @@ def test_registrar_recepcion_compra_api(client):
     get_orden = client.get(f'/api/v1/ordenes/{oc_id}/')
     assert get_orden.status_code == 200
     assert get_orden.json()["estado"] == "COMPLETADA"
+
+    # 4. Listar recepciones sin filtro obligatorio
+    list_rec = client.get('/api/v1/recepciones/')
+    assert list_rec.status_code == 200
+    assert len(list_rec.json()) >= 1
 
 
 def test_registrar_recepcion_orden_no_existente_retorna_404(client):

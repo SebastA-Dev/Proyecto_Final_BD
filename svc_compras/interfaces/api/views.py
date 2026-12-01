@@ -3,6 +3,7 @@ Controladores REST (ViewSets) para Compras y Abastecimiento (IComprasAPI).
 """
 from rest_framework import status, viewsets
 from rest_framework.response import Response
+from shared_kernel.infrastructure.rbac import method_table_permission, require_table_access
 
 from ..serializers.compras_serializers import (
     OrdenCompraSerializer, RecepcionCompraSerializer
@@ -29,7 +30,7 @@ def _get_service() -> ComprasApplicationService:
 
 class OrdenCompraViewSet(viewsets.ViewSet):
     """Endpoints de Emisión y Consulta de Órdenes de Compra."""
-    permission_classes = []
+    permission_classes = [method_table_permission("compras", "ordenes_compra")]
 
     def list(self, request):
         repo = DjangoOrdenCompraRepository()
@@ -117,7 +118,25 @@ class OrdenCompraViewSet(viewsets.ViewSet):
 
 class RecepcionCompraViewSet(viewsets.ViewSet):
     """Endpoints de Recepción en Rampa (Coordinador Saga Compras -> Inventarios)."""
-    permission_classes = []
+    permission_classes = [method_table_permission("compras", "recepciones_compra")]
+
+    def list(self, request):
+        orden_id = request.query_params.get("id_orden_compra") or None
+        repo = DjangoRecepcionCompraRepository()
+        recepciones = repo.listar(id_orden_compra=orden_id)
+        data = [
+            {
+                "id_recepcion": r.id_recepcion,
+                "id_relacion": r.id_relacion,
+                "id_orden_compra": r.id_orden_compra,
+                "id_despacho": r.id_despacho,
+                "fecha_recepcion": r.fecha_recepcion.isoformat(),
+                "estado": r.estado.value,
+                "rechazo": r.rechazo,
+            }
+            for r in recepciones
+        ]
+        return Response(data, status=status.HTTP_200_OK)
 
     def create(self, request):
         serializer = RecepcionCompraSerializer(data=request.data)

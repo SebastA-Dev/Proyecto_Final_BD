@@ -20,8 +20,8 @@ class ReportesApplicationService:
         items = self.reportes_repo.obtener_inventarios_consolidados(id_sede=id_sede)
         return KpisInventarios.calcular(items)
 
-    def obtener_alertas_stock_critico(self) -> List[ConsolidadoInventario]:
-        return self.reportes_repo.obtener_alertas_stock_minimo()
+    def obtener_alertas_stock_critico(self, id_sede: Optional[int] = None) -> List[ConsolidadoInventario]:
+        return self.reportes_repo.obtener_alertas_stock_minimo(id_sede=id_sede)
 
     def listar_pedidos_consolidados(self, id_sede: Optional[int] = None) -> List[ConsolidadoPedidoVenta]:
         return self.reportes_repo.obtener_pedidos_consolidados(id_sede=id_sede)
