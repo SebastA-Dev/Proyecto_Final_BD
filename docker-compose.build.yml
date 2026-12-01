@@ -88,3 +88,11 @@ services:
         - linux/amd64
       args:
         SERVICE_NAME: svc_reportes
+
+  frontend:
+    image: ${DOCKER_REGISTRY:-sebastadev}/ms-frontend:${IMAGE_TAG:-latest}
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      platforms:
+        - linux/amd64

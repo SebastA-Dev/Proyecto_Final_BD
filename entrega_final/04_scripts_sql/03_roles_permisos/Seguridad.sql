@@ -65,7 +65,7 @@ GRANT INSERT, UPDATE ON TABLE infraestructura.ubicaciones_almacen TO InventoryMa
 
 
 GRANT SELECT ON ALL TABLES IN SCHEMA compras, catalogo, infraestructura, transporte, reportes TO BuyerManager;
-GRANT SELECT ON TABLE terceros.proveedores, terceros.producto_proveedor, terceros.paises TO BuyerManager;
+GRANT SELECT ON TABLE terceros.proveedores, terceros.producto_proveedor, catalogo.paises TO BuyerManager;
 GRANT INSERT, UPDATE ON ALL TABLES IN SCHEMA compras TO BuyerManager;
 GRANT INSERT, UPDATE ON TABLE 
     catalogo.productos,
@@ -124,4 +124,47 @@ GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA inventarios, infraestructura TO I
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA compras, catalogo, terceros TO BuyerManager;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ventas, terceros TO Seller;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA transporte TO LogisticsCoordinator;
+
+-- 5. REVOCACIÓN EXPLÍCITA DE PRIVILEGIOS (REVOKE)
+REVOKE ALL ON SCHEMA
+    infraestructura, catalogo, terceros, transporte, compras,
+    inventarios, ventas, identidad, reportes
+FROM PUBLIC;
+
+REVOKE INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA
+    infraestructura, catalogo, terceros, transporte, compras,
+    inventarios, ventas, identidad, reportes
+FROM Management, Auditor;
+
+REVOKE DELETE ON ALL TABLES IN SCHEMA
+    infraestructura, catalogo, terceros, transporte, compras,
+    inventarios, ventas
+FROM InventoryManager, BuyerManager, Seller, LogisticsCoordinator;
+
+REVOKE ALL PRIVILEGES ON ALL TABLES IN SCHEMA identidad
+FROM Management, InventoryManager, BuyerManager, Seller, LogisticsCoordinator;
+
+-- 6. DEMOSTRACIÓN DE ACCESOS PERMITIDOS Y DENEGADOS (SECCIÓN 8 / 11.9)
+-- Ejecutar manualmente bloque por bloque en psql / pgAdmin para validar:
+
+-- [PERMITIDO 1] Management consulta reportes consolidados:
+-- SET ROLE Management;
+-- SELECT * FROM reportes.vista_reporte_corporativo;
+-- RESET ROLE;
+
+-- [PERMITIDO 2] Seller consulta pedidos de venta en su dominio:
+-- SET ROLE Seller;
+-- SELECT id_pedido, id_sede, estado, total_registrado FROM ventas.pedidos_venta LIMIT 5;
+-- RESET ROLE;
+
+-- [DENEGADO 1] Seller intenta modificar inventario manualmente (debe fallar con 42501 permission denied):
+-- SET ROLE Seller;
+-- UPDATE inventarios.inventarios SET existencia_fisica = 999 WHERE id_sede = 1 AND id_producto = 1;
+-- RESET ROLE;
+
+-- [DENEGADO 2] BuyerManager intenta leer pedidos de venta (debe fallar con 42501 permission denied):
+-- SET ROLE BuyerManager;
+-- SELECT * FROM ventas.pedidos_venta LIMIT 5;
+-- RESET ROLE;
+
 

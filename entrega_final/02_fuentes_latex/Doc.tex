@@ -193,7 +193,12 @@ A continuación, se define el esquema relacional en Tercera Forma Normal (3FN) o
 \subsubsection*{8. Microservicio de Identidad y Accesos (\texttt{identidad})}
 \begin{itemize}
     \item \textbf{Empleados}(\underline{id\_empleado}, id\_sede, num\_documento, nombre\_completo, cargo, correo, estado)
-    \item \textbf{Usuarios}(\underline{id\_usuario}, id\_empleado, nombre\_usuario, password\_hash, rol, estado, fecha\_creacion)
+    \item \textbf{Roles}(\underline{id\_rol}, codigo, nombre, descripcion, es\_sistema, estado)
+    \item \textbf{Rol\_Esquemas}(\underline{id\_rol\_esquema}, id\_rol, esquema, nivel\_acceso)
+    \item \textbf{Rol\_Tablas}(\underline{id\_rol\_tabla}, id\_rol, esquema, tabla, puede\_select, puede\_insert, puede\_update, puede\_delete)
+    \item \textbf{Usuarios}(\underline{id\_usuario}, id\_empleado, id\_rol, nombre\_usuario, password\_hash, rol, estado, fecha\_creacion)
+    \item \textbf{Sesiones}(\underline{id\_sesion}, id\_usuario, token\_hash, tenant\_id, user\_agent, ip\_origen, creada\_en, expira\_en, revocado\_en)
+    \item \textbf{Password\_Reset\_Tokens}(\underline{id\_token}, id\_usuario, token\_hash, creado\_en, expira\_en, usado\_en)
     \item \textbf{Auditoria\_Accesos}(\underline{id\_auditoria}, id\_usuario, fecha\_hora, accion, objeto\_consultado)
 \end{itemize}
 
@@ -577,11 +582,55 @@ A continuación, se detalla el diccionario de datos del modelo relacional normal
 \multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.usuarios}}} \\ \hline
 \texttt{id\_usuario} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único de la cuenta de usuario. \\ \hline
 \texttt{id\_empleado} & \texttt{INT} & \texttt{FK (empleados.id\_empleado), NOT NULL, UNIQUE} & Empleado titular de la cuenta (relación 1:1). \\ \hline
+\texttt{id\_rol} & \texttt{INT} & \texttt{FK (roles.id\_rol), ON DELETE RESTRICT} & Referencia al rol RBAC jerárquico asignado al usuario. \\ \hline
 \texttt{nombre\_usuario} & \texttt{VARCHAR(50)} & \texttt{NOT NULL, UNIQUE} & Alias de inicio de sesión (\textit{username}). \\ \hline
 \texttt{password\_hash} & \texttt{VARCHAR(255)} & \texttt{NOT NULL} & Resumen criptográfico de la contraseña de acceso. \\ \hline
-\texttt{rol} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('ADMINISTRADOR', 'GERENCIA', 'RESPONSABLE\_INVENTARIO', 'RESPONSABLE\_COMPRAS', 'VENDEDOR', 'AUDITOR')} & Rol de seguridad asignado (alineado con los 6 roles de BD). \\ \hline
+\texttt{rol} & \texttt{ENUM} & \texttt{NOT NULL, CHECK IN ('ADMINISTRADOR', 'GERENCIA', 'RESPONSABLE\_INVENTARIO', 'RESPONSABLE\_COMPRAS', 'VENDEDOR', 'AUDITOR')} & Código de rol de seguridad asignado (sincronizado con \texttt{roles}). \\ \hline
 \texttt{estado} & \texttt{ENUM} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado de la credencial (\texttt{'ACTIVO'}, \texttt{'BLOQUEADO'}, \texttt{'INACTIVO'}). \\ \hline
 \texttt{fecha\_creacion} & \texttt{TIMESTAMP} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Fecha y hora de alta del usuario en el sistema. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.roles}}} \\ \hline
+\texttt{id\_rol} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador único del rol RBAC. \\ \hline
+\texttt{codigo} & \texttt{VARCHAR(40)} & \texttt{NOT NULL, UNIQUE} & Código único del rol (ej. \texttt{ADMINISTRADOR}, \texttt{VENDEDOR}). \\ \hline
+\texttt{nombre} & \texttt{VARCHAR(100)} & \texttt{NOT NULL} & Nombre descriptivo del rol organizacional. \\ \hline
+\texttt{descripcion} & \texttt{VARCHAR(255)} & \texttt{NOT NULL, DEFAULT ''} & Alcance funcional del rol. \\ \hline
+\texttt{es\_sistema} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & Indica si es un rol protegido del sistema. \\ \hline
+\texttt{estado} & \texttt{VARCHAR(20)} & \texttt{NOT NULL, DEFAULT 'ACTIVO'} & Estado del rol (\texttt{'ACTIVO'}, \texttt{'INACTIVO'}). \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.rol\_esquemas}}} \\ \hline
+\texttt{id\_rol\_esquema} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador de política a nivel de esquema (nivel 1 RBAC). \\ \hline
+\texttt{id\_rol} & \texttt{INT} & \texttt{FK (roles.id\_rol) ON DELETE CASCADE, NOT NULL} & Rol propietario de la política de esquema. \\ \hline
+\texttt{esquema} & \texttt{VARCHAR(40)} & \texttt{NOT NULL, UQ(id\_rol, esquema)} & Esquema de microservicio (\texttt{ventas}, \texttt{inventarios}, etc.). \\ \hline
+\texttt{nivel\_acceso} & \texttt{VARCHAR(30)} & \texttt{NOT NULL, CHECK IN ('NINGUNO', 'LECTURA', 'LECTURA\_ESCRITURA', 'TOTAL')} & Nivel de acceso macro concedido al rol sobre el esquema. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.rol\_tablas}}} \\ \hline
+\texttt{id\_rol\_tabla} & \texttt{SERIAL} & \texttt{PK, NOT NULL} & Identificador de política granular por tabla (nivel 2 RBAC). \\ \hline
+\texttt{id\_rol} & \texttt{INT} & \texttt{FK (roles.id\_rol) ON DELETE CASCADE, NOT NULL} & Rol propietario de la política granular. \\ \hline
+\texttt{esquema} & \texttt{VARCHAR(40)} & \texttt{NOT NULL, UQ(id\_rol, esquema, tabla)} & Esquema al que pertenece la tabla. \\ \hline
+\texttt{tabla} & \texttt{VARCHAR(60)} & \texttt{NOT NULL, UQ(id\_rol, esquema, tabla)} & Nombre exacto de la tabla regulada. \\ \hline
+\texttt{puede\_select} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & Autorización de consulta (\texttt{SELECT}). \\ \hline
+\texttt{puede\_insert} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & Autorización de inserción (\texttt{INSERT}). \\ \hline
+\texttt{puede\_update} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & Autorización de actualización (\texttt{UPDATE}). \\ \hline
+\texttt{puede\_delete} & \texttt{BOOLEAN} & \texttt{NOT NULL, DEFAULT FALSE} & Autorización de eliminación (\texttt{DELETE}). \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.sesiones}}} \\ \hline
+\texttt{id\_sesion} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT gen\_uuidv7()} & Identificador único de sesión persistente. \\ \hline
+\texttt{id\_usuario} & \texttt{INT} & \texttt{FK (usuarios.id\_usuario) ON DELETE CASCADE, NOT NULL} & Usuario autenticado propietario de la sesión. \\ \hline
+\texttt{token\_hash} & \texttt{VARCHAR(64)} & \texttt{NOT NULL, UNIQUE} & Hash SHA-256 del \textit{refresh token} emitido. \\ \hline
+\texttt{tenant\_id} & \texttt{VARCHAR(80)} & \texttt{NOT NULL, DEFAULT 'default-tenant'} & Inquilino/sede desde el que se inició sesión. \\ \hline
+\texttt{user\_agent} & \texttt{VARCHAR(255)} & \texttt{NOT NULL, DEFAULT ''} & Agente/navegador del cliente. \\ \hline
+\texttt{ip\_origen} & \texttt{VARCHAR(64)} & \texttt{NOT NULL, DEFAULT ''} & Dirección IP de origen de la sesión. \\ \hline
+\texttt{creada\_en} & \texttt{TIMESTAMP} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Fecha y hora de creación de la sesión. \\ \hline
+\texttt{expira\_en} & \texttt{TIMESTAMP} & \texttt{NOT NULL} & Fecha límite de validez del \textit{refresh token}. \\ \hline
+\texttt{revocado\_en} & \texttt{TIMESTAMP} & \texttt{NULL} & Marca de tiempo si la sesión fue cerrada o revocada. \\ \hline
+
+\multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.password\_reset\_tokens}}} \\ \hline
+\texttt{id\_token} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT gen\_uuidv7()} & Identificador único del token de restablecimiento. \\ \hline
+\texttt{id\_usuario} & \texttt{INT} & \texttt{FK (usuarios.id\_usuario) ON DELETE CASCADE, NOT NULL} & Usuario que solicita el cambio de contraseña. \\ \hline
+\texttt{token\_hash} & \texttt{VARCHAR(64)} & \texttt{NOT NULL, UNIQUE} & Hash criptográfico único del token de recuperación. \\ \hline
+\texttt{creado\_en} & \texttt{TIMESTAMP} & \texttt{NOT NULL, DEFAULT CURRENT\_TIMESTAMP} & Fecha y hora de emisión del token. \\ \hline
+\texttt{expira\_en} & \texttt{TIMESTAMP} & \texttt{NOT NULL} & Fecha de expiración del token de un solo uso. \\ \hline
+\texttt{usado\_en} & \texttt{TIMESTAMP} & \texttt{NULL} & Marca de tiempo de consumo (impide reutilización). \\ \hline
 
 \multicolumn{4}{|l|}{\textbf{Tabla: \texttt{identidad.auditoria\_accesos}}} \\ \hline
 \texttt{id\_auditoria} & \texttt{UUID} & \texttt{PK, NOT NULL, DEFAULT uuidv7()} & Identificador único global del evento de auditoría (UUIDv7). \\ \hline
@@ -781,5 +830,105 @@ Todos los esquemas transaccionales (\texttt{infraestructura}, \texttt{catalogo},
 \texttt{catalogo}, \texttt{terceros}, \texttt{identidad} & No & No & No & No \\ \hline
 \multicolumn{5}{|p{15.8cm}|}{\textit{Restricción / Alcance funcional:} Gestión de flota vehicular propia y tercerizada, administración de conductores, expedición de guías de carga y actualización operativa de los estados de tránsito y entrega de mercancía.} \\ \hline
 \end{longtable}
+
+% ==========================================
+% 12. NORMALIZACIÓN HASTA TERCERA FORMA NORMAL (3FN)
+% ==========================================
+\section{Normalización del Modelo Relacional (1FN, 2FN y 3FN)}
+El diseño relacional de los nueve esquemas se sometió al proceso formal de normalización hasta alcanzar la Tercera Forma Normal (3FN), garantizando la eliminación de grupos repetitivos, dependencias parciales y dependencias transitivas:
+
+\begin{itemize}
+    \item \textbf{Primera Forma Normal (1FN — Atomicidad y Eliminación de Grupos Repetitivos):} Todos los atributos almacenan valores atómicos (por ejemplo, \texttt{ciudad}, \texttt{direccion\_entrega} y \texttt{nombre\_sucursal} separados en \texttt{terceros.direcciones\_cliente}). Los ítems variables de órdenes de compra, recepciones, pedidos, transferencias y devoluciones se separaron en tablas de detalle independientes (\texttt{detalle\_orden\_compra}, \texttt{detalle\_recepcion}, \texttt{detalle\_pedido}, \texttt{detalle\_transferencia}, \texttt{detalle\_devolucion}) en lugar de arreglos o columnas repetidas.
+    \item \textbf{Segunda Forma Normal (2FN — Eliminación de Dependencias Parciales):} En todas las entidades con llave primaria compuesta (como \texttt{terceros.producto\_proveedor} con PK \texttt{(id\_producto, id\_proveedor)}, \texttt{inventarios.inventarios} con PK \texttt{(id\_sede, id\_almacen, id\_producto)}, y las tablas de detalle de compras, ventas, transferencias y devoluciones), cada atributo no clave depende funcionalmente de la llave compuesta completa. Por ejemplo, \texttt{costo\_referencia} y \texttt{plazo\_entrega\_dias} dependen conjuntamente de \texttt{(id\_producto, id\_proveedor)}; \texttt{existencia\_fisica} y \texttt{stock\_minimo} dependen de \texttt{(id\_sede, id\_almacen, id\_producto)}; y el \texttt{precio\_unitario} histórico se conserva en \texttt{detalle\_pedido} para preservar el valor exacto de la transacción en el tiempo.
+    \item \textbf{Tercera Forma Normal (3FN — Eliminación de Dependencias Transitivas):} Ningún atributo no clave determina a otro atributo no clave dentro de la misma tabla:
+    \begin{itemize}
+        \item Los datos arancelarios de importación (\texttt{id\_pais\_origen}, \texttt{partida\_arancelaria}, \texttt{porcentaje\_arancel}) se separaron en \texttt{catalogo.productos\_importacion} con relación 1:1 opcional hacia \texttt{catalogo.productos}, evitando nulos y dependencias transitivas en productos nacionales.
+        \item Los atributos fiscales internacionales de clientes (\texttt{id\_pais\_residencia}, \texttt{codigo\_tax\_id}, \texttt{incoterm\_habitual}, \texttt{exento\_impuestos}) se aislaron en \texttt{terceros.clientes\_internacionales}.
+        \item Los descuentos base y plazos máximos se normalizaron en \texttt{terceros.segmentos\_cliente} en lugar de repetirse por cada cliente.
+        \item Los catálogos maestros (\texttt{catalogo.categorias}, \texttt{catalogo.paises}, \texttt{infraestructura.sedes}, \texttt{transporte.empresas\_transporte}) se referencian por llave identificadora, evitando redundancia de nombres, ciudades o monedas.
+        \item La gestión de accesos y sesiones se desacopló en \texttt{identidad.roles}, \texttt{identidad.rol\_esquemas}, \texttt{identidad.rol\_tablas}, \texttt{identidad.sesiones} e \texttt{identidad.password\_reset\_tokens}, eliminando dependencias transitivas entre usuarios, permisos granulares y ciclo de vida de tokens.
+    \end{itemize}
+\end{itemize}
+
+% ==========================================
+% 13. VERIFICACIÓN, RESULTADOS Y ANÁLISIS DE CONSULTAS (ENTREGABLES 12 Y 13)
+% ==========================================
+\section{Pruebas de Verificación, Resultados y Análisis de Consultas (Entregables 12 y 13)}
+Los scripts SQL ejecutables y las evidencias completas de salida se mantienen de forma externa en las carpetas \texttt{11\_scripts\_veinte\_consultas\_avanzadas/} y \texttt{13\_analisis\_de\_resultados/}. A continuación se documenta la matriz de verificación técnica y la interpretación analítica de las veinte consultas obligatorias.
+
+\subsection{Matriz de Pruebas Mínimas de Verificación}
+\begin{longtable}{|p{0.7cm}|p{4.3cm}|p{4.8cm}|p{4.8cm}|}
+\hline
+\textbf{\#} & \textbf{Prueba Ejecutada} & \textbf{Mecanismo / Restricción} & \textbf{Resultado Esperado y Validado} \\ \hline
+\endhead
+1 & Inserción y consulta de producto válido & PK serial + FK local a \texttt{categorias} & Registro insertado y consultable con SKU único y estado \texttt{ACTIVO}. \\ \hline
+2 & Intento de duplicar \texttt{sku} en \texttt{catalogo.productos} & Restricción \texttt{UNIQUE (sku)} & Rechazo con error PostgreSQL \texttt{23505} (\textit{unique\_violation}). \\ \hline
+3 & Intento de insertar cantidad negativa en inventario o detalle & Restricción \texttt{CHECK (cantidad > 0)} / \texttt{CHECK (existencia\_fisica >= 0)} & Rechazo con error PostgreSQL \texttt{23514} (\textit{check\_violation}). \\ \hline
+4 & Referencia a \texttt{id\_categoria} o \texttt{id\_sede} inexistente & Clave foránea local (\texttt{FOREIGN KEY}) & Rechazo con error PostgreSQL \texttt{23503} (\textit{foreign\_key\_violation}). \\ \hline
+5 & Consulta separada de dos fragmentos físicos (\texttt{sede\_1} vs. \texttt{sede\_2}) & Particionamiento declarativo por \texttt{LIST (id\_sede)} & Cada partición retorna únicamente los registros de su sede (\textit{partition pruning}). \\ \hline
+6 & Consulta a vista consolidada de inventarios & Vista unificada (\texttt{UNION ALL} / tabla particionada) & Integra coherentemente las cinco sedes (Bogotá, Cali, Barranquilla, Medellín y CEDI Funza). \\ \hline
+7 & Consulta con CTE y función de ventana & \texttt{WITH (...)} + \texttt{DENSE\_RANK()} / \texttt{LAG()} & Cálculo correcto de rankings por sede y variación intermensual sin subconsultas anidadas complejas. \\ \hline
+8 & Comparación de surtido entre dos sedes & Operadores \texttt{EXCEPT} e \texttt{INTERSECT} & Identificación exacta de SKU exclusivos de cada sede y SKU compartidos. \\ \hline
+9 & Validación de permisos por rol (\texttt{SET ROLE}) & \texttt{GRANT} y \texttt{REVOKE} por esquema & Lectura/escritura permitida en dominio propio y error \texttt{42501} (\textit{permission denied}) en esquemas ajenos. \\ \hline
+10 & Ejecución del reporte corporativo consolidado & CTEs pre-agregadas por sede & Consolidado sin duplicación de ventas, inventarios ni compras por relaciones 1:N. \\ \hline
+\end{longtable}
+
+\subsection{Análisis e Interpretación de las Veinte Consultas Avanzadas}
+Las veinte consultas cubren cuatro ejes analíticos sobre datos históricos de cuatro meses (cinco sedes, más de 80 productos, 300+ pedidos, 60+ órdenes de compra, 25+ transferencias y 20+ devoluciones):
+
+\begin{enumerate}[label=\textbf{C-\arabic*.}]
+    \item \textbf{Inventario por producto y sede:} Cruza existencias físicas y disponibles con el precio de lista para estimar la valorización del inventario por almacén y detectar concentración de capital inmovilizado (especialmente en CEDI Funza).
+    \item \textbf{Alertas de reabastecimiento:} Ordena por magnitud del faltante (\texttt{stock\_minimo - existencia\_disponible}) los SKU en cero o bajo umbral, priorizando reposición urgente desde el CEDI o proveedores.
+    \item \textbf{Productos ausentes por sede:} Mediante \texttt{NOT EXISTS} identifica artículos activos del catálogo sin registro en almacenes regionales, evidenciando brechas de distribución.
+    \item \textbf{Ranking de productos por sede:} Utiliza \texttt{DENSE\_RANK()} particionado por sede para destacar los cinco artículos de mayor rotación y demanda en cada ciudad.
+    \item \textbf{Ventas mensuales y variación:} Emplea \texttt{LAG() OVER (PARTITION BY id\_sede ORDER BY mes)} para medir el crecimiento o contracción porcentual mes a mes por sede.
+    \item \textbf{Clientes con compras multisede:} Agrupa con \texttt{HAVING COUNT(DISTINCT id\_sede) >= 2} para identificar cuentas corporativas o distribuidores que operan en múltiples regiones.
+    \item \textbf{Pedidos con pagos pendientes:} Compara el \texttt{total\_registrado} contra la suma de pagos \texttt{CONFIRMADO}s usando \texttt{LEFT JOIN}, exponiendo la cartera vencida o con abonos parciales.
+    \item \textbf{Pedidos con diversidad de productos:} Filtra órdenes con tres o más referencias distintas para caracterizar pedidos mixtos de mayor complejidad de \textit{picking}.
+    \item \textbf{Pedidos antiguos sin completar:} Detecta órdenes en estado \texttt{PENDIENTE} o \texttt{RESERVADO} que superan el umbral de días esperado, señalando cuellos de botella en despacho o pago.
+    \item \textbf{Demanda frente al inventario:} Contrasta cantidades solicitadas en pedidos abiertos contra la existencia disponible actual para prevenir quiebres de stock antes de confirmar entregas.
+    \item \textbf{Cumplimiento de proveedores:} Evalúa por proveedor el porcentaje de entregas dentro de \texttt{fecha\_estimada} y el promedio de días de retraso, sirviendo de insumo para renegociación logística.
+    \item \textbf{Compras pendientes de recibir:} Compara unidades solicitadas vs. recibidas acumulados por orden y producto, incluyendo recepciones parciales abiertas.
+    \item \textbf{Transferencias en tránsito:} Lista traslados despachados aún no recibidos entre bodegas y calcula los días en ruta para seguimiento del área de transporte.
+    \item \textbf{Diferencias entre enviado y recibido:} Detecta discrepancias cuantitativas en transferencias completadas para activar investigaciones de merma o avería en tránsito.
+    \item \textbf{Redistribución de productos:} Empareja sedes con excedente sobre su stock mínimo frente a sedes con déficit del mismo SKU, optimizando traslados internos antes de emitir nuevas compras.
+    \item \textbf{Productos de baja rotación:} Identifica referencias con stock positivo sin ventas confirmadas en los últimos noventa días (\texttt{NOT EXISTS}), candidatas a liquidación o promoción.
+    \item \textbf{Devoluciones por producto y categoría:} Calcula la tasa de devolución (unidades devueltas / vendidas) para detectar lotes defectuosos o problemas recurrentes de calidad.
+    \item \textbf{Comparación de surtido entre sedes:} Aplica \texttt{EXCEPT} e \texttt{INTERSECT} sobre los inventarios de dos sedes para contrastar portafolios exclusivos frente a catálogo común.
+    \item \textbf{Clasificación de vendedores:} Aplica \texttt{RANK()} por sede sobre el total facturado de cada empleado, permitiendo evaluar desempeño comercial regional.
+    \item \textbf{Consolidado corporativo:} Integra mediante CTEs independientes por dominio (productos activos, inventario, ventas, pedidos pendientes, compras y transferencias) un tablero ejecutivo por sede libre de multiplicación de filas por uniones 1:N.
+\end{enumerate}
+
+\subsection{Justificación de las Decisiones de Distribución}
+\begin{itemize}
+    \item \textbf{Elección de \texttt{id\_sede} como clave de fragmentación:} La mayoría de operaciones locales (consulta de stock en bodega y registro de pedidos/pagos) ocurren dentro de una única sede, por lo que particionar horizontalmente por \texttt{id\_sede} maximiza la localidad de datos y permite \textit{partition pruning}.
+    \item \textbf{Consolidación mediante vistas y CTEs:} El esquema \texttt{reportes} no duplica datos operacionales en tablas propias; consume vistas de solo lectura sobre los fragmentos (o mediante \texttt{dblink} cuando cada microservicio opera en su propia instancia PostgreSQL), garantizando separación de responsabilidades.
+\end{itemize}
+
+% ==========================================
+% 15. CONCLUSIONES, LIMITACIONES Y POSIBLES EXTENSIONES (ENTREGABLE 15)
+% ==========================================
+\section{Conclusiones, Limitaciones y Posibles Extensiones}
+
+\subsection{Conclusiones}
+\begin{itemize}
+    \item \textbf{Separación efectiva de dominios:} La organización en nueve esquemas independientes (\texttt{infraestructura}, \texttt{catalogo}, \texttt{terceros}, \texttt{transporte}, \texttt{compras}, \texttt{inventarios}, \texttt{ventas}, \texttt{identidad} y \texttt{reportes}) elimina el acoplamiento estructural del modelo monolítico y establece fronteras claras de propiedad sobre los datos.
+    \item \textbf{Integridad y trazabilidad histórica:} El uso de llaves \texttt{UUIDv7}, el patrón \textit{Append-Only} para direcciones de clientes y la conservación de precios/costos unitarios en las tablas de detalle aseguran auditoría exacta de periodos anteriores sin distorsión por cambios posteriores en catálogos maestros.
+    \item \textbf{Escalabilidad analítica sin duplicación:} La combinación de fragmentación horizontal por sede (\texttt{id\_sede}) con consultas consolidadas basadas en CTEs pre-agregadas permite tanto operaciones locales ágiles como reportes corporativos exactos libres de conteos duplicados.
+\end{itemize}
+
+\subsection{Limitaciones}
+\begin{itemize}
+    \item \textbf{Simulación académica vs. despliegue físico independiente:} Implementar los nueve esquemas dentro de una única instancia de PostgreSQL constituye una simulación académica de la arquitectura de microservicios; no equivale por sí sola a desplegar motores de base de datos físicamente aislados con tolerancia a particiones de red ni escalado independiente por nodo.
+    \item \textbf{Ausencia de sincronización transaccional automática en BD:} Al prescindir de \textit{triggers} de sincronización en tiempo real, las compensaciones (\textit{rollback} vía \texttt{id\_relacion} y bandera \texttt{rechazo}) y el movimiento entre \texttt{existencia\_reservada} y \texttt{existencia\_fisica} dependen de la disciplina de los scripts SQL o de la capa de aplicación que orqueste la Saga.
+    \item \textbf{Integridad referencial inter-servicio sin FK física:} Las relaciones entre esquemas distintos (por ejemplo, \texttt{id\_producto} en \texttt{ventas.detalle\_pedido} hacia \texttt{catalogo.productos}) se gestionan mediante identificadores compartidos y validación lógica, lo cual exige controles a nivel de aplicación o consultas de auditoría periódicas cuando los servicios operan en bases separadas.
+\end{itemize}
+
+\subsection{Posibles Extensiones}
+\begin{itemize}
+    \item \textbf{Capa de Aplicación REST y Orquestación Saga:} Desacoplar cada esquema hacia servicios independientes (como la extensión complementaria en Django REST Framework + Redis para mensajería asíncrona de eventos hacia \texttt{reportes} y validación HTTP entre servicios), desplegables en contenedores Docker sobre instancias en la nube (AWS EC2) conectadas a proyectos PostgreSQL/Supabase independientes.
+    \item \textbf{Seguridad a Nivel de Fila (RLS) y Autenticación JWT:} Incorporar políticas \textit{Row-Level Security} en PostgreSQL y autenticación basada en tokens JWT para restringir automáticamente las consultas de vendedores y responsables de inventario exclusivamente a su sede asignada.
+    \item \textbf{Vistas Materializadas y Data Warehouse:} Convertir las vistas consolidadas más pesadas de \texttt{reportes} en vistas materializadas con refresco programado o alimentadas por eventos CDC (\textit{Change Data Capture}) para reducir la latencia de tableros gerenciales bajo altos volúmenes transaccionales.
+\end{itemize}
 
 \end{document}

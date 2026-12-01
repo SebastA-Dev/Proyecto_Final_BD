@@ -500,6 +500,19 @@ curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auth/verify/" -H "Autho
 # 8.1.5 Verify JWT sin token (probar 401/403)
 curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auth/verify/"
 
+# 8.1.6 Refresh de sesión con refresh_token
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/refresh/" -H "Content-Type: application/json" -d "{\"refresh_token\": \"TU_REFRESH_TOKEN\"}"
+
+# 8.1.7 Cerrar sesión actual / cerrar todas las sesiones
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/logout/" -H "Content-Type: application/json" -H "Authorization: Bearer TU_JWT_AQUI" -d "{\"refresh_token\": \"TU_REFRESH_TOKEN\"}"
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/logout-all/" -H "Authorization: Bearer TU_JWT_AQUI"
+
+# 8.1.8 Perfil actual (/me), cambio de contraseña y restablecimiento
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/auth/me/" -H "Authorization: Bearer TU_JWT_AQUI"
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/change-password/" -H "Content-Type: application/json" -H "Authorization: Bearer TU_JWT_AQUI" -d "{\"password_actual\": \"pass1\", \"password_nuevo\": \"NuevaClave2026!\"}"
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/password-reset/request/" -H "Content-Type: application/json" -d "{\"nombre_usuario\": \"admin_carlos\"}"
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/auth/password-reset/confirm/" -H "Content-Type: application/json" -d "{\"token\": \"TOKEN_RESET\", \"password_nuevo\": \"NuevaClave2026!\"}"
+
 -- 8.2 Empleados (Requiere rol Administrador) --
 # 8.2.1 Listar todos los empleados
 curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/empleados/" -H "Authorization: Bearer TU_JWT_AQUI"
@@ -531,6 +544,15 @@ curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/usuarios/" -H "Content
 
 # 8.3.5 Listar usuarios sin JWT (probar acceso denegado)
 curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/usuarios/"
+
+# 8.3.6 Detalle/actualización de usuario y reset forzado de contraseña (Admin)
+curl.exe -i -X PATCH "http://18.221.89.31/identidad/api/v1/usuarios/1/" -H "Content-Type: application/json" -H "Authorization: Bearer TU_JWT_AQUI" -d "{\"estado\": \"ACTIVO\"}"
+curl.exe -i -X POST "http://18.221.89.31/identidad/api/v1/usuarios/1/reset-password/" -H "Content-Type: application/json" -H "Authorization: Bearer TU_JWT_AQUI" -d "{\"password_nuevo\": \"TempClave2026!\"}"
+
+-- 8.3b Roles y Políticas RBAC (Esquemas + Tablas, requiere rol Administrador) --
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/roles/" -H "Authorization: Bearer TU_JWT_AQUI"
+curl.exe -i -X GET "http://18.221.89.31/identidad/api/v1/esquemas/" -H "Authorization: Bearer TU_JWT_AQUI"
+curl.exe -i -X PUT "http://18.221.89.31/identidad/api/v1/roles/1/politicas/" -H "Content-Type: application/json" -H "Authorization: Bearer TU_JWT_AQUI" -d "{\"esquemas\": [], \"tablas\": []}"
 
 -- 8.4 Auditoría (Requiere rol Auditor o Administrador) --
 # 8.4.1 Listar logs de auditoría recientes

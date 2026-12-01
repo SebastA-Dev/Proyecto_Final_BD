@@ -1,0 +1,140 @@
+\documentclass[11pt, a4paper]{article}
+
+% --- MÁRGENES ---
+\usepackage[a4paper, margin=2.5cm]{geometry}
+
+% --- CODIFICACIÓN Y FUENTES PARA PDFLATEX ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-noshorthands]{babel}
+
+% Carga Noto Sans directamente compatible con pdfLaTeX
+\usepackage[sfdefault]{noto-sans}
+\usepackage{microtype}
+
+% --- LISTAS Y ENLACES ---
+\usepackage{enumitem}
+\setlist[itemize]{label=-}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+
+\title{\textbf{Manual de Instalación, Ejecución y Despliegue: Base de Datos Distribuida y Microservicios}}
+\author{Sebastian Avendaño, Catalina Nieto}
+\date{Noviembre 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Propósito y Alcance del Manual}
+Este documento describe paso a paso cómo instalar, inicializar, poblar y verificar la capa de datos distribuida en \textbf{PostgreSQL} (mediante \texttt{psql} o \texttt{pgAdmin 4}), así como la secuencia para el despliegue distribuido con \texttt{dblink} y la ejecución opcional de la plataforma completa de microservicios (\textbf{Django REST Framework + React + Redis + Nginx + Docker}).
+
+\section{Requisitos Previos}
+\begin{itemize}
+    \item \textbf{Motor de Base de Datos:} PostgreSQL 15 o superior (compatible con particionamiento declarativo \texttt{LIST} y extensiones estándar \texttt{pgcrypto} y \texttt{dblink}).
+    \item \textbf{Herramientas Cliente:} Cliente de línea de comandos \texttt{psql} o interfaz gráfica \texttt{pgAdmin 4}.
+    \item \textbf{Para Despliegue Full-Stack (Opcional):} Docker Desktop / Docker Engine con soporte para \texttt{docker compose}, archivo de variables de entorno \texttt{.env} configurado a partir de \texttt{.env.example}.
+\end{itemize}
+
+\section{Estructura de Scripts SQL}
+Todos los scripts SQL entregables se encuentran centralizados y ordenados dentro de la carpeta \texttt{04\_scripts\_sql/}:
+
+\begin{longtable}{|p{4.8cm}|p{5.5cm}|p{4.5cm}|}
+\hline
+\textbf{Subcarpeta} & \textbf{Archivos Principales} & \textbf{Función} \\ \hline
+\endhead
+\texttt{01\_ddl\_esquemas\_tablas/} & \texttt{supabase\_prerequisite\_uuidv7.sql}, \texttt{DDLTablas.sql}, \texttt{por\_microservicio/01..08} & Extensiones, función \texttt{UUIDv7}, esquemas, tablas, PK, FK, \texttt{UNIQUE} y \texttt{CHECK}. \\ \hline
+\texttt{02\_datos\_prueba/} & \texttt{Datos Historicos\_ DDL Microservicios.sql} & Carga reproducible de más de 4 meses de operación multisede. \\ \hline
+\texttt{03\_roles\_permisos/} & \texttt{Seguridad.sql}, \texttt{03c\_identidad\_fase2\_rbac.sql} & Roles PostgreSQL, \texttt{GRANT}, \texttt{REVOKE} y RBAC. \\ \hline
+\texttt{04\_fragmentacion\_vistas\_unificadas/} & \texttt{DDLFragmentacionHorizontal (Sin Microservicios activos).sql}, \texttt{09\_reportes.sql}, \texttt{09b\_reportes\_triggers\_seed.sql} & Particiones físicas por sede (\texttt{sede\_1}..\texttt{sede\_5}) y vistas consolidadas. \\ \hline
+\texttt{05\_vistas\_sql/} & \texttt{10\_vistas\_sus\_pruebas.sql} & Las 10 vistas analíticas obligatorias del esquema \texttt{reportes}. \\ \hline
+\texttt{06\_veinte\_consultas\_avanzadas/} & \texttt{11. Scripts de las veinte consultas avanzadas numeradas.sql} & Las 20 consultas SQL avanzadas con CTE, ventanas y conjuntos. \\ \hline
+\end{longtable}
+
+\section{Instalación en PostgreSQL Local (Instancia Única Multi-Esquema)}
+
+\subsection{Paso 1: Crear la Base de Datos}
+Desde \texttt{psql} (conectado como superusuario \texttt{postgres}) o desde \texttt{pgAdmin 4}:
+\begin{verbatim}
+CREATE DATABASE "ProyectoBD" WITH ENCODING 'UTF8';
+\c ProyectoBD
+\end{verbatim}
+
+\subsection{Paso 2: Ejecutar los Scripts en Orden Estricto}
+Desde una terminal ubicada en \texttt{entrega\_final/04\_scripts\_sql/}, ejecutar secuencialmente con \texttt{psql}:
+
+\begin{enumerate}
+    \item \textbf{Prerrequisitos y función UUIDv7:}
+    \begin{verbatim}
+psql -U postgres -d ProyectoBD -f 01_ddl_esquemas_tablas/supabase_prerequisite_uuidv7.sql
+    \end{verbatim}
+    \item \textbf{Creación de esquemas, tablas y restricciones:}
+    \begin{verbatim}
+psql -U postgres -d ProyectoBD -f 01_ddl_esquemas_tablas/DDLTablas.sql
+    \end{verbatim}
+    \item \textbf{Fragmentación horizontal por sede y vistas unificadas:}
+    \begin{verbatim}
+psql -U postgres -d ProyectoBD -f "04_fragmentacion_vistas_unificadas/DDLFragmentacionHorizontal (Sin Microservicios activos).sql"
+    \end{verbatim}
+    \item \textbf{Carga de datos históricos de prueba:}
+    \begin{verbatim}
+psql -U postgres -d ProyectoBD -f "02_datos_prueba/Datos Historicos_ DDL Microservicios.sql"
+    \end{verbatim}
+    \item \textbf{Roles y permisos de seguridad:}
+    \begin{verbatim}
+psql -U postgres -d ProyectoBD -f 03_roles_permisos/Seguridad.sql
+    \end{verbatim}
+    \item \textbf{Las diez vistas obligatorias en \texttt{reportes}:}
+    \begin{verbatim}
+psql -U postgres -d ProyectoBD -f 05_vistas_sql/10_vistas_sus_pruebas.sql
+    \end{verbatim}
+    \item \textbf{Ejecución de las veinte consultas avanzadas:}
+    \begin{verbatim}
+psql -U postgres -d ProyectoBD -f "06_veinte_consultas_avanzadas/11. Scripts de las veinte consultas avanzadas numeradas.sql"
+    \end{verbatim}
+\end{enumerate}
+
+\subsection{Ejecución Equivalente en pgAdmin 4}
+\begin{enumerate}
+    \item Abrir \texttt{pgAdmin 4}, conectar al servidor PostgreSQL y crear la base de datos \texttt{ProyectoBD}.
+    \item Hacer clic derecho sobre \texttt{ProyectoBD} $\rightarrow$ \textbf{Query Tool}.
+    \item Usar el botón \textbf{Open File} (\textit{Carpeta}) para cargar cada script en el mismo orden numérico indicado en el Paso 2 y presionar \textbf{Execute/Refresh (F5)} tras verificar que cada ejecución finalice sin errores.
+\end{enumerate}
+
+\section{Instalación Distribuida por Microservicio (9 Bases Independientes / Supabase)}
+Cuando cada microservicio se despliega en su propia instancia PostgreSQL (por ejemplo, 9 proyectos independientes en Supabase):
+\begin{enumerate}
+    \item Ejecutar \texttt{supabase\_prerequisite\_uuidv7.sql} en cada una de las 9 bases de datos.
+    \item Ejecutar los scripts modulares de \texttt{01\_ddl\_esquemas\_tablas/por\_microservicio/} en su instancia correspondiente (\texttt{01\_infraestructura.sql} hasta \texttt{08\_ventas.sql}, más \texttt{03b\_identidad\_fase1\_sesiones\_reset.sql} y \texttt{03\_roles\_permisos/03c\_identidad\_fase2\_rbac.sql} en \texttt{identidad}).
+    \item En la base de \texttt{reportes}, ejecutar \texttt{04\_fragmentacion\_vistas\_unificadas/09\_reportes.sql} y \texttt{09b\_reportes\_triggers\_seed.sql}.
+    \item Antes de ejecutar \texttt{Datos Historicos\_ DDL Microservicios.sql} o \texttt{10\_vistas\_sus\_pruebas.sql}, configurar las credenciales reales de conexión en la función \texttt{dblink\_conn\_*()} / \texttt{reportes.fn\_conn\_str()} (sustituyendo los marcadores \texttt{<DB\_PASSWORD>} y \texttt{<PROJECT\_REF\_*>}).
+\end{enumerate}
+
+\section{Extensión Opcional: Despliegue de Microservicios con Docker}
+Para levantar la arquitectura completa (Gateway Nginx, Frontend React, Redis y 9 microservicios Django REST):
+\begin{enumerate}
+    \item Copiar \texttt{.env.example} a \texttt{.env} en la raíz del proyecto y completar las URLs \texttt{*\_DB\_URL} y puertos (\texttt{8001}--\texttt{8009}).
+    \item Construir e iniciar los contenedores locales:
+    \begin{verbatim}
+docker compose -f docker-compose.local.yml up --build -d
+    \end{verbatim}
+    \item Acceder al sistema a través del Gateway en \texttt{http://localhost:8080/} (o directamente a cada servicio en \texttt{http://localhost:8001/} hasta \texttt{8009/}).
+    \item Para publicar imágenes en Docker Hub y actualizar un servidor AWS EC2:
+    \begin{verbatim}
+.\scripts\build_and_push.ps1
+# En EC2:
+docker compose pull && docker compose up -d
+    \end{verbatim}
+\end{enumerate}
+
+\section{Verificación Post-Instalación y Solución de Problemas}
+\begin{itemize}
+    \item \textbf{Conteo de registros y particiones:} Verificar que \texttt{inventarios.inventarios} y \texttt{ventas.pedidos\_venta} distribuyan filas en las particiones \texttt{sede\_1} a \texttt{sede\_5}.
+    \item \textbf{Error \texttt{42501 (permission denied)}:} Esperado al probar roles restringidos con \texttt{SET ROLE}. Para tareas administrativas, volver a \texttt{RESET ROLE;}.
+    \item \textbf{Error \texttt{dblink} o extensión no encontrada:} Confirmar que \texttt{CREATE EXTENSION IF NOT EXISTS dblink;} se ejecutó en el esquema \texttt{public} o \texttt{extensions} incluido en \texttt{search\_path}.
+    \item \textbf{Error \texttt{23503 (foreign key violation)} en cargas parciales:} Asegurar la ejecución previa de los catálogos maestros (\texttt{infraestructura}, \texttt{catalogo}, \texttt{terceros}, \texttt{transporte}) antes de insertar \texttt{inventarios}, \texttt{compras} o \texttt{ventas}.
+\end{itemize}
+
+\end{document}

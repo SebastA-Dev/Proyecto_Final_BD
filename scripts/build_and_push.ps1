@@ -9,11 +9,11 @@ $ErrorActionPreference = "Stop"
 $env:DOCKER_REGISTRY = $Registry
 $env:IMAGE_TAG = $Tag
 
-Write-Host "Construyendo las 9 imágenes linux/amd64 para ${Registry}/ms-*:${Tag}..." -ForegroundColor Cyan
+Write-Host "Construyendo las 10 imágenes linux/amd64 para ${Registry}/ms-*:${Tag}..." -ForegroundColor Cyan
 docker compose -f docker-compose.build.yml build
 
 if (-not $NoPush) {
-    Write-Host "Publicando las 9 imágenes en Docker Hub..." -ForegroundColor Green
+    Write-Host "Publicando las 10 imágenes en Docker Hub..." -ForegroundColor Green
     docker compose -f docker-compose.build.yml push
 }
 
